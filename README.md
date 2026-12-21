@@ -150,3 +150,9 @@ GitHub repo topics: african-heritage, cultural-heritage, africa,
 digital-humanities, topic-modelling, nlp, machine-learning,
 computer-vision, deep-learning, tensorflowjs, data-visualisation,
 open-data, museum, sculpture, heritage.
+
+## ♥ Support
+
+[![♥ Support](https://img.shields.io/badge/%E2%99%A5_Support-Paulakinpelu-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Paulakinpelu)
+
+If this project helps you, please consider sponsoring @Paulakinpelu on GitHub Sponsors.

@@ -49,14 +49,17 @@ compare with museum records and consult a specialist. Your pictures and videos a
 <section class="card"><h2>1 · Add sculpture pictures and/or a video</h2>
 <div id="drop"><p>Drag &amp; drop pictures and/or videos here, or</p>
 <input id="file" type="file" accept="image/*,video/*" multiple aria-label="Upload sculpture pictures or videos">
-<p class="src">Multiple pictures welcome (up to 20). Videos (up to 3, MP4/WebM work best):
-up to 12 frames are extracted in your browser and averaged with any pictures.
+<p class="src">Multiple pictures welcome (up to 8). Videos (up to 2, MP4/WebM work best):
+up to 6 frames per video are extracted in your browser and averaged with any pictures
+(12 items total — limits kept modest so phones stay responsive).
 Nothing is uploaded — all processing is local.</p></div>
 <p id="samples"></p>
 <div id="preview-wrap" style="display:none"><h3>Your pictures &amp; video frames</h3>
 <p id="preview-count" class="src"></p><div id="thumbs"></div></div>
 <p><button id="analyse">Identify likely origin</button>
+<button id="cancel-analyse" class="filter" style="display:none">Cancel</button>
 <button id="clear" class="filter">Clear pictures / video</button></p>
+<progress id="progress" max="1" value="0" style="display:none;width:100%"></progress>
 <p id="status" role="status">Loading references…</p>
 <div id="results"></div></section>
 
@@ -67,8 +70,11 @@ Nothing is uploaded — all processing is local.</p></div>
 
 <section class="card"><h2>Methods</h2>
 <p><strong>Computer vision / deep learning:</strong> TensorFlow.js (Smilkov et al., 2019) MobileNetV2 (Sandler et al., 2018), pretrained on ImageNet (Deng et al., 2009),
-extracts a deep image embedding for each of your pictures, each extracted video frame, and every
-reference image. The picture/frame embeddings are averaged into one combined query vector; cultures are
+extracts a deep image embedding for each of your pictures and each extracted video frame.
+Reference embeddings are <strong>precomputed offline</strong> (<code>build_reference_embeddings.mjs</code> →
+<code>sculpture-embeddings.json</code>) and shipped with the page, so your browser never downloads or
+embeds all 47 reference images — only your own pictures/frames are embedded, after downscaling.
+Models load lazily on first use, with progress, timeouts and a cancel button. The picture/frame embeddings are averaged into one combined query vector; cultures are
 ranked by cosine similarity (best reference per culture, with the mean also shown), and each picture/frame
 also gets its own closest-culture score in the chart above the references. Video frames are extracted
 locally with the browser's video/canvas APIs — the video file itself is never uploaded. If the model CDN
@@ -111,10 +117,8 @@ topic modelling on the <a href="index.html">main explorer page</a>.</p>
 </div>
 <p>ORCID: <a href="https://orcid.org/0009-0007-4489-5642">0009-0007-4489-5642</a> · MIT licence (code); reference images remain under their stated licences.</p></section>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/universal-sentence-encoder@1.3.3/dist/universal-sentence-encoder.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.0.7/dist/blazeface.min.js"></script>
+<!-- TF.js models (MobileNet / BlazeFace / USE) are lazy-loaded by
+     sculpture.js / face-detection.js only when actually used. -->
 <script src="sculpture.js"></script>
 <script src="face-detection.js"></script>
 <script src="visualizations.js"></script><script src="share.js"></script></body></html>

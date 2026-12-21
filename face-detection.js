@@ -75,10 +75,25 @@
 
   let blazeModel = null, detectorName = null;
 
+  const scriptCache = {};
+  function loadScript(src) {
+    scriptCache[src] ??= new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = src; el.onload = resolve;
+      el.onerror = () => { delete scriptCache[src]; reject(new Error('could not load ' + src)); };
+      document.head.appendChild(el);
+    });
+    return scriptCache[src];
+  }
   async function ensureDetector() {
     if (detectorName) return detectorName;
     try {
-      if (typeof blazeface === 'undefined') throw new Error('BlazeFace CDN unavailable');
+      // Lazy-load TF.js + BlazeFace only when detection is actually run —
+      // parsing four TF.js model bundles upfront slowed mobile page load.
+      if (typeof tf === 'undefined')
+        await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+      if (typeof blazeface === 'undefined')
+        await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.0.7/dist/blazeface.min.js');
       blazeModel = await blazeface.load();
       detectorName = 'BlazeFace (TensorFlow.js)';
     } catch (e) {
@@ -174,7 +189,9 @@
     const frames = [];
     for (const t of sampleTimes(video.duration, count || 5)) {
       await new Promise(res => { video.onseeked = res; video.currentTime = t; });
-      frames.push({ time: t, canvas: canvasFrom(video, video.videoWidth, video.videoHeight) });
+      const sc = Math.min(1, 512 / Math.max(video.videoWidth, video.videoHeight));
+      frames.push({ time: t, canvas: canvasFrom(video,
+        Math.round(video.videoWidth * sc), Math.round(video.videoHeight * sc)) });
     }
     URL.revokeObjectURL(url);
     return frames;
@@ -213,6 +230,7 @@
       }
       q.faceChecked = true;
       q.facesDetected = boxes.length;
+      await new Promise(r => setTimeout(r, 0)); // keep tab responsive
     }
     if (typeof global.__renderQueryItems === 'function') global.__renderQueryItems();
     faceStatus(`Done: ${faces} face(s) in ${pending.length} picture(s)/frame(s) (${detectorName})` +
@@ -272,7 +290,9 @@
           'Culture matching uses sculpture, clothing, objects and context.');
       } else {
         const img = await loadImageFile(file);
-        const cv = canvasFrom(img, img.naturalWidth, img.naturalHeight);
+        const sc = Math.min(1, 512 / Math.max(img.naturalWidth, img.naturalHeight));
+        const cv = canvasFrom(img, Math.round(img.naturalWidth * sc),
+                              Math.round(img.naturalHeight * sc));
         faceStatus('Detecting faces with ' + detectorName + '…');
         const boxes = await detectFaces(cv, cv.width, cv.height);
         const shown = renderResult(file.name, cv, boxes, blurOn);

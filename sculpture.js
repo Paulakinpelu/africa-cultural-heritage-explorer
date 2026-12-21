@@ -1,8 +1,14 @@
 /* Africa Cultural Heritage Explorer — sculpture origin by computer vision.
  *
  * Deep-learning image embeddings (TensorFlow.js MobileNet v2, penultimate
- * layer) for the uploaded pictures / video frames and for each sourced
- * Wikimedia Commons reference, ranked by cosine similarity. Multiple
+ * layer) for the uploaded pictures / video frames, ranked by cosine
+ * similarity against reference embeddings PRECOMPUTED offline
+ * (build_reference_embeddings.mjs -> sculpture-embeddings.json, int8
+ * quantised). The browser no longer downloads/embeds all 47 reference
+ * images on the first Identify click — that was slow and crashed mobile
+ * browsers. Models are lazy-loaded only when Identify / text match /
+ * face detection is actually used, uploads are downscaled before
+ * inference, and every long step reports progress with a timeout. Multiple
  * pictures and videos are supported: video frames are extracted in the
  * browser, every picture/frame is embedded, and the embeddings are averaged
  * into one combined query vector (per-item scores are also shown). If the
@@ -22,11 +28,21 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g,
   c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* Upload limits (kept modest so in-browser embedding stays responsive). */
-const MAX_PICTURES = 20;        // image files per session
-const MAX_VIDEOS = 3;           // video files per session
-const MAX_FRAMES_PER_VIDEO = 12;
-const MAX_QUERY_ITEMS = 36;     // pictures + extracted frames combined
+const MAX_PICTURES = 8;         // image files per session (was 20: too slow)
+const MAX_VIDEOS = 2;           // video files per session
+const MAX_FRAMES_PER_VIDEO = 6;
+const MAX_QUERY_ITEMS = 12;     // pictures + extracted frames combined
 const FRAME_MAX_DIM = 512;      // px, longest side of an extracted frame
+const QUERY_MAX_DIM = 512;      // px, uploads downscaled before inference
+const MODEL_ALPHA = 1.0;        // must match sculpture-embeddings.json
+const MODEL_TIMEOUT_MS = 90000;
+const EMBED_TIMEOUT_MS = 60000;
+const FACE_TIMEOUT_MS = 30000;
+const CDN = {
+  tf: 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',
+  mobilenet: 'https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js',
+  use: 'https://cdn.jsdelivr.net/npm/@tensorflow-models/universal-sentence-encoder@1.3.3/dist/universal-sentence-encoder.min.js',
+};
 
 let REFS = [];
 let net = null;            // MobileNet model
@@ -35,17 +51,74 @@ let refVectors = null;     // Float32Array per reference, aligned with REFS
 /* Query items: {kind:'picture'|'frame', label, source, time (s, frames only),
  * element (HTMLImageElement|HTMLCanvasElement to embed), thumb (URL)} */
 let queryItems = [];
+let cancelRequested = false;
 
-function status(msg) { $('status').textContent = msg; }
+function status(msg, frac) {
+  $('status').textContent = msg;
+  const bar = $('progress');
+  if (bar) {
+    if (typeof frac === 'number') { bar.style.display = 'block'; bar.value = Math.max(0, Math.min(1, frac)); }
+    else if (frac === null) bar.style.display = 'none';
+  }
+}
+const yieldUI = () => new Promise(r => setTimeout(r, 0));
+function withTimeout(promise, ms, what) {
+  return Promise.race([promise, new Promise((_, reject) =>
+    setTimeout(() => reject(new Error(what + ' timed out after ' +
+      Math.round(ms / 1000) + 's — check your connection and retry')), ms))]);
+}
+const loadedScripts = {};
+function loadScript(src) {
+  loadedScripts[src] ??= new Promise((resolve, reject) => {
+    const el = document.createElement('script');
+    el.src = src; el.onload = resolve;
+    el.onerror = () => { delete loadedScripts[src]; reject(new Error('could not load ' + src)); };
+    document.head.appendChild(el);
+  });
+  return loadedScripts[src];
+}
+/* Downscale to a canvas (longest side maxDim) so full-resolution phone
+ * photos are never fed to MobileNet/BlazeFace — a 12 MP tensor was a
+ * prime cause of mobile tab crashes. */
+function downscale(element, maxDim) {
+  const w = element.naturalWidth || element.videoWidth || element.width;
+  const h = element.naturalHeight || element.videoHeight || element.height;
+  const scale = Math.min(1, (maxDim || QUERY_MAX_DIM) / Math.max(w, h));
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(w * scale));
+  cv.height = Math.max(1, Math.round(h * scale));
+  cv.getContext('2d').drawImage(element, 0, 0, cv.width, cv.height);
+  return cv;
+}
+/* Dequantise one int8 base64 vector from sculpture-embeddings.json. */
+function dequantize(b64, scale) {
+  const bin = typeof atob !== 'undefined' ? atob(b64)
+    : Buffer.from(b64, 'base64').toString('binary');
+  const out = new Float32Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    const v = bin.charCodeAt(i);
+    out[i] = (v > 127 ? v - 256 : v) * scale;
+  }
+  return out;
+}
+/* Embeddings file must line up 1:1 with the references and the model
+ * alpha the page will load; otherwise it is ignored (live fallback). */
+function validateEmbeddings(data, refs, alpha) {
+  return !!(data && data.model && data.model.alpha === alpha &&
+    Array.isArray(data.references) && data.references.length === refs.length &&
+    data.references.every((e, i) => e.culture === refs[i].culture &&
+      e.image === refs[i].image && e.vector_b64 && e.scale > 0 &&
+      Array.isArray(e.fallback) && e.fallback.length === 80));
+}
 
 function loadImage(src, cors) {
-  return new Promise((resolve, reject) => {
+  return withTimeout(new Promise((resolve, reject) => {
     const img = new Image();
     if (cors) img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error('image failed to load: ' + src));
     img.src = src;
-  });
+  }), 30000, 'loading image');
 }
 
 function cosine(a, b) {
@@ -68,7 +141,7 @@ function averageVectors(vectors) {
 function frameTimes(duration) {
   if (!isFinite(duration) || duration <= 0) return [0];
   const n = duration <= 1 ? 1
-    : Math.min(MAX_FRAMES_PER_VIDEO, Math.max(6, Math.ceil(duration)));
+    : Math.min(MAX_FRAMES_PER_VIDEO, Math.max(3, Math.ceil(duration)));
   return Array.from({ length: n }, (_, i) => ((i + 0.5) / n) * duration);
 }
 
@@ -120,31 +193,58 @@ async function embed(element) {
 async function ensureModel() {
   if (mode) return mode;
   try {
-    status('Loading deep-learning model (MobileNet v2 via TensorFlow.js)…');
-    if (typeof mobilenet === 'undefined') throw new Error('TensorFlow.js CDN unavailable');
-    net = await mobilenet.load({ version: 2, alpha: 1.0 });
+    status('Loading deep-learning model (MobileNet v2 via TensorFlow.js, first time only)…', 0.05);
+    await withTimeout((async () => {
+      if (typeof tf === 'undefined') await loadScript(CDN.tf);
+      if (typeof mobilenet === 'undefined') await loadScript(CDN.mobilenet);
+      net = await mobilenet.load({ version: 2, alpha: MODEL_ALPHA });
+    })(), MODEL_TIMEOUT_MS, 'loading the MobileNet model');
     mode = 'mobilenet';
-    status('Model ready: MobileNet v2 deep image embeddings (computed in your browser).');
+    status('Model ready: MobileNet v2 deep image embeddings (computed in your browser).', 0.2);
   } catch (e) {
     mode = 'fallback';
     status('Deep model could not load (' + e.message + '). Using the classical ' +
-           'colour/edge descriptor fallback — results are weaker and labelled as such.');
+           'colour/edge descriptor fallback — results are weaker and labelled as such.', 0.2);
   }
   return mode;
 }
 
 async function ensureRefVectors() {
   if (refVectors) return refVectors;
+  // Fast path: precomputed embeddings shipped with the page (107 KB,
+  // HTTP-cached). No reference image downloads, no 47 inferences.
+  let pre = null;
+  try {
+    status('Loading precomputed reference embeddings…', 0.02);
+    const res = await withTimeout(fetch('sculpture-embeddings.json'),
+      30000, 'loading reference embeddings');
+    if (res.ok) pre = await res.json();
+  } catch (e) { /* fall through to live embedding below */ }
   await ensureModel();
+  if (validateEmbeddings(pre, REFS, MODEL_ALPHA)) {
+    refVectors = pre.references.map(e => mode === 'mobilenet'
+      ? dequantize(e.vector_b64, e.scale)
+      : Float32Array.from(e.fallback));
+    status(`Reference embeddings ready (${REFS.length} references, precomputed).`, 0.25);
+    return refVectors;
+  }
+  // Slow fallback (embeddings file missing/mismatched): embed references
+  // live, with progress + per-image timeout, yielding so the tab stays
+  // responsive. This is the old behaviour that was slow on mobile.
+  status('Precomputed embeddings unavailable — embedding references live (slower)…', 0.25);
   refVectors = [];
   for (let i = 0; i < REFS.length; i++) {
-    status(`Embedding reference ${i + 1} of ${REFS.length} (${REFS[i].culture})…`);
+    if (cancelRequested) throw new Error('cancelled');
+    status(`Embedding reference ${i + 1} of ${REFS.length} (${REFS[i].culture})…`,
+           0.25 + 0.5 * i / REFS.length);
     try {
       const img = await loadImage(REFS[i].image, true);
-      refVectors.push(await embed(img));
+      refVectors.push(await withTimeout(embed(downscale(img)), EMBED_TIMEOUT_MS, 'embedding a reference'));
     } catch (e) {
+      if (cancelRequested) throw e;
       refVectors.push(null); // skipped in ranking, shown in gallery
     }
+    await yieldUI();
   }
   return refVectors;
 }
@@ -166,15 +266,26 @@ function rank(qv) {
   return { scored, cultures };
 }
 
+
+/* APA 7 image-reference helpers: creator as credited on Commons (no
+ * inversion of usernames/institutions), title without file extension. */
+function apaCreator(credit) {
+  let c = String(credit || 'Wikimedia Commons contributors').replace(/\s+/g, ' ').trim();
+  c = c.replace(/^(Unknown artist)( \1)+$/i, '$1').replace(/^en:User:/i, '');
+  return c || 'Wikimedia Commons contributors';
+}
+function apaTitle(title) {
+  return String(title || 'Untitled').replace(/\.(jpe?g|png|gif|svg|webp)$/i, '')
+    .replace(/_/g, ' ').trim();
+}
+
 function refCard(s) {
   const r = s.ref;
   return `<article class="card ref">
     <img src="${esc(r.image)}" alt="${esc(r.culture)} reference: ${esc(r.title)}" loading="lazy">
     <h4>${esc(r.culture)} <span class="tag">${esc(r.region)}</span></h4>
     <p class="sim">Similarity ${s.score.toFixed(3)}</p>
-    <p class="src">${esc(r.title)}<br>
-    Credit: ${esc(r.credit || 'see file page')} · Licence: ${esc(r.licence)} ·
-    <a href="${esc(r.file_page)}" target="_blank" rel="noopener">Wikimedia Commons file page</a></p>
+    <div class="apa"><p class="src">${esc(apaCreator(r.credit))}. (n.d.). <em>${esc(apaTitle(r.title))}</em> [Photograph]. <em>Wikimedia Commons</em>. Retrieved December 21, 2026, from <a href="${esc(r.file_page)}" target="_blank" rel="noopener">${esc(r.file_page)}</a> (${esc(r.licence)}).</p></div>
   </article>`;
 }
 
@@ -298,8 +409,12 @@ async function addFiles(fileList) {
       if (kind === 'picture') {
         if (pics >= MAX_PICTURES) throw new Error(`limit of ${MAX_PICTURES} pictures reached`);
         const url = URL.createObjectURL(f);
-        const img = await loadImage(url, false);
-        queryItems.push({ kind, source: f.name, label: f.name, element: img, thumb: url });
+        try {
+          const img = await loadImage(url, false);
+          const cv = downscale(img);   // never keep/embed full-res photos
+          queryItems.push({ kind, source: f.name, label: f.name, element: cv,
+                            thumb: cv.toDataURL('image/jpeg', 0.8) });
+        } finally { URL.revokeObjectURL(url); }
         pics++;
       } else {
         if (videos >= MAX_VIDEOS) throw new Error(`limit of ${MAX_VIDEOS} videos reached`);
@@ -321,10 +436,9 @@ async function addFiles(fileList) {
       ? `${queryItems.length} picture(s)/frame(s) ready — press “Identify likely origin”. `
       : 'Nothing loaded. ') +
     (errors.length ? 'Skipped: ' + errors.join('; ') : ''));
-  // Facial detection (privacy): locate faces in the new pictures/frames and
-  // blur them before matching. Detection only — see face-detection.js.
-  if (typeof window !== 'undefined' && window.HeritageFaceDetection)
-    window.HeritageFaceDetection.processQueryItems(queryItems).catch(() => {});
+  // Face detection/blur runs once, at Identify time (not on every add):
+  // loading BlazeFace while files are still being added contributed to
+  // mobile slowdowns. Detection only — see face-detection.js.
 }
 
 async function analyse() {
@@ -333,18 +447,32 @@ async function analyse() {
     return;
   }
   $('analyse').disabled = true;
+  cancelRequested = false;
+  const cancelBtn = $('cancel-analyse');
+  if (cancelBtn) cancelBtn.style.display = 'inline-block';
+  let faceNote = '';
   try {
-    // Ensure faces are detected/blurred before embedding (no-op if done).
-    if (typeof window !== 'undefined' && window.HeritageFaceDetection)
-      await window.HeritageFaceDetection.processQueryItems(queryItems).catch(() => {});
+    // Faces detected/blurred before embedding (no-op if already done),
+    // time-boxed so a slow detector can never hang Identify.
+    if (typeof window !== 'undefined' && window.HeritageFaceDetection) {
+      status('Checking for faces to blur (privacy, detection only)…', 0.01);
+      await withTimeout(window.HeritageFaceDetection.processQueryItems(queryItems),
+        FACE_TIMEOUT_MS, 'face detection')
+        .catch(e => { faceNote = ' Face detection did not finish (' + e.message +
+          '), so matching used the pictures as supplied; nothing was uploaded.'; });
+    }
+    if (cancelRequested) throw new Error('cancelled');
     await ensureRefVectors();
     const vectors = [];
     for (let i = 0; i < queryItems.length; i++) {
-      status(`Embedding ${queryItems[i].kind} ${i + 1} of ${queryItems.length} ` +
-             `(${queryItems[i].label})…`);
-      vectors.push(await embed(queryItems[i].element));
+      if (cancelRequested) throw new Error('cancelled');
+      status(`Embedding your ${queryItems[i].kind} ${i + 1} of ${queryItems.length} ` +
+             `(${queryItems[i].label})…`, 0.3 + 0.6 * i / queryItems.length);
+      await yieldUI();
+      vectors.push(await withTimeout(embed(queryItems[i].element),
+        EMBED_TIMEOUT_MS, 'embedding your picture'));
     }
-    status('Ranking the averaged embedding against ' + REFS.length + ' references…');
+    status('Ranking the averaged embedding against ' + REFS.length + ' references…', 0.95);
     const combined = averageVectors(vectors);
     const { scored, cultures } = rank(combined);
     if (!cultures.length)
@@ -364,7 +492,7 @@ async function analyse() {
        embedded individually, then averaged into one query vector. Scores are cosine
        similarity (−1 to 1) against this small reference set — resemblance only, not
        provenance or authentication. ${agree} of ${perItem.length} item(s) individually
-       ranked ${esc(cultures[0].culture)} first.</p>` +
+       ranked ${esc(cultures[0].culture)} first.${esc(faceNote)}</p>` +
       cultures.slice(0, 5).map((c, i) =>
         `<div class="row"><span>${i + 1}. ${esc(c.culture)}</span>
          <div class="bar" style="width:${Math.max(0, Math.min(100, c.best * 100))}%"></div>
@@ -384,11 +512,13 @@ async function analyse() {
            <span>${p.score.toFixed(3)}</span></div>`).join('') +
       `<h3>Closest reference sculptures</h3><div class="grid">` +
       scored.slice(0, 6).map(refCard).join('') + `</div>`;
-    status('Done. Treat the ranking as a starting point for expert / museum comparison.');
+    status('Done. Treat the ranking as a starting point for expert / museum comparison.', null);
   } catch (e) {
-    status('Analysis failed: ' + e.message);
+    status(e.message === 'cancelled' ? 'Cancelled.' :
+      'Analysis failed: ' + e.message + ' You can retry — reference embeddings are cached.', null);
   } finally {
     $('analyse').disabled = false;
+    if (cancelBtn) cancelBtn.style.display = 'none';
   }
 }
 
@@ -396,7 +526,8 @@ async function setSample(src, label) {
   try {
     const img = await loadImage(src, true);
     clearQueryItems();
-    queryItems = [{ kind: 'picture', source: label, label, element: img, thumb: src }];
+    queryItems = [{ kind: 'picture', source: label, label,
+                    element: downscale(img), thumb: src }];
     renderQueryItems();
     status(label + ' — press “Identify likely origin”.');
   } catch (e) {
@@ -414,8 +545,11 @@ async function textMatch() {
     if (!useModel) {
       $('text-results').textContent =
         'Loading Universal Sentence Encoder (deep text embeddings, ~30 MB, first time only)…';
-      if (typeof use === 'undefined') throw new Error('TensorFlow.js CDN unavailable');
-      useModel = await use.load();
+      await withTimeout((async () => {
+        if (typeof tf === 'undefined') await loadScript(CDN.tf);
+        if (typeof use === 'undefined') await loadScript(CDN.use);
+        useModel = await use.load();
+      })(), MODEL_TIMEOUT_MS, 'loading the text-embedding model');
       const cultures = [...new Map(REFS.map(r => [r.culture, r])).values()];
       const emb = await useModel.embed(cultures.map(c => c.culture + ': ' + c.description));
       descVectors = { cultures, vectors: await emb.array() };
@@ -445,7 +579,9 @@ async function textMatch() {
 
 /* ---- wiring ---- */
 async function init() {
-  const data = await (await fetch('sculpture-references.json')).json();
+  const data = await withTimeout(
+    fetch('sculpture-references.json').then(r => r.json()),
+    30000, 'loading references');
   REFS = data.references;
   $('ref-count').textContent =
     `${REFS.length} reference sculptures · ${data.cultures.length} cultures · Wikimedia Commons, licence & credit per image`;
@@ -475,9 +611,11 @@ async function init() {
     addFiles(e.dataTransfer.files);
   });
   $('analyse').onclick = analyse;
+  const cancelBtn = $('cancel-analyse');
+  if (cancelBtn) cancelBtn.onclick = () => { cancelRequested = true; status('Cancelling…'); };
   $('clear').onclick = () => { clearQueryItems(); status('Cleared. Add pictures and/or a video.'); };
   $('text-match').onclick = textMatch;
-  status('Ready. Pictures and videos are analysed locally in this browser — nothing is uploaded.');
+  status('Ready. Reference embeddings are precomputed; only your pictures/frames are embedded, locally — nothing is uploaded.', null);
 }
 
 if (typeof document !== 'undefined')
@@ -485,5 +623,6 @@ if (typeof document !== 'undefined')
 
 /* Pure helpers exported for Node-based tests; unused in the browser. */
 if (typeof module !== 'undefined' && module.exports)
-  module.exports = { cosine, averageVectors, frameTimes, fileKind,
+  module.exports = { cosine, averageVectors, frameTimes, fileKind, dequantize,
+                     validateEmbeddings, MODEL_ALPHA,
                      MAX_PICTURES, MAX_VIDEOS, MAX_FRAMES_PER_VIDEO, MAX_QUERY_ITEMS };

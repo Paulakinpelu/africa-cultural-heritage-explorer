@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Africa Cultural Heritage Explorer — Paul Akinpelu</title>
+<meta name="description" content="Explore Nigerian cultural heritage with TF-IDF and NMF topic modelling, search, similarity and a text classifier. Dataset DOI 10.5281/zenodo.24664669.">
+<style>
+body{font-family:system-ui,Arial,sans-serif;margin:0;background:#faf7f0;color:#1c1917}header{background:#14532d;color:#fff;padding:2rem}main{max-width:1100px;margin:auto;padding:1rem}
+.card{background:#fff;border:1px solid #e7e5e4;border-radius:12px;padding:1rem;margin:1rem 0}button{background:#b45309;color:#fff;border:0;padding:.6rem 1rem;border-radius:8px;cursor:pointer}
+input,textarea{width:100%;padding:.7rem;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}.bar{height:14px;background:#16a34a;border-radius:4px}.row{display:grid;grid-template-columns:160px 1fr 60px;gap:.5rem;align-items:center;margin:.3rem 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:.4rem;text-align:center}a{color:#14532d}
+</style></head><body>
+<header><h1>Africa Cultural Heritage Explorer</h1><p>Nigerian heritage topic modelling — Bini, Hausa-Fulani, Igbo, Ijaw and Yoruba cultures.</p>
+<p>By Paul Akinpelu · <a style="color:#fde68a" href="https://doi.org/10.5281/zenodo.24963699">Manuscript DOI</a> · <a style="color:#fde68a" href="https://doi.org/10.5281/zenodo.24664669">Dataset DOI</a> · <a style="color:#fde68a" href="https://github.com/Paulakinpelu/Nigeria-Cultural-Heritage-Topic-Modelling-using-BERTopic-LDA">Code</a></p></header>
+<main>
+<section class="card"><h2>Search the heritage corpus</h2><input id="q" placeholder="Search e.g. festival, language, river, kingdom…" aria-label="Search"><div id="results"></div></section>
+<section class="card"><h2>Heritage explorer</h2><div id="docs" class="grid"></div></section>
+<section class="card"><h2>NMF topics (k=3, computed from the corpus)</h2><p id="note"></p><div id="topics"></div></section>
+<section class="card"><h2>Culture similarity (TF-IDF cosine)</h2><div id="sim"></div></section>
+<section class="card"><h2>Text classifier — which culture is this text closest to?</h2>
+<textarea id="txt" rows="5" placeholder="Paste heritage text here…">The Yoruba people celebrate festivals with drumming, language and oral traditions.</textarea>
+<p><button id="classify">Classify text</button></p><div id="cls"></div></section>
+<section class="card"><h2>Methods &amp; honesty note</h2><p>This app computes TF-IDF and Non-Negative Matrix Factorisation (NMF) topics, cosine similarity and nearest-culture classification from the deposited 5-document corpus at build time. Latent Dirichlet Allocation (LDA) and BERTopic are the methods named in the original study and repository. No coherence, accuracy or performance metrics are claimed for this small corpus.</p>
+<h3>How to cite (APA 7)</h3><p>Akinpelu, P. (2026). <em>Nigeria's cultural heritage using topic modelling</em> [Preprint]. Zenodo. https://doi.org/10.5281/zenodo.24963699</p>
+<p>Akinpelu, P. (2026). <em>Nigeria Cultural Heritage Datasets</em> [Data set]. Zenodo. https://doi.org/10.5281/zenodo.24664669</p>
+<p>ORCID: <a href="https://orcid.org/0009-0007-4489-5642">0009-0007-4489-5642</a> · Scholar: <a href="https://scholar.google.com/citations?user=SHcDA0QAAAAJ&hl=en">profile</a> · MIT licence (code)</p></section>
+</main>
+<script>
+let D;
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;render()});
+function bars(items){return items.map(i=>`<div class="row"><span>${i.term||i.name}</span><div class="bar" style="width:${Math.min(100,(i.weight||i.score)*300)}%"></div><span>${(i.weight||i.score).toFixed(3)}</span></div>`).join('')}
+function render(){
+ document.getElementById('note').textContent=D.corpus.note+` Corpus: ${D.corpus.documents} documents, ${D.corpus.total_words} words, vocabulary ${D.corpus.vocabulary}.`;
+ document.getElementById('docs').innerHTML=D.docs.map((d,i)=>`<article class="card"><h3>${d.name}</h3><p>${d.words} words</p><p>${d.text.slice(0,280)}…</p><h4>Keywords</h4>${bars(d.keywords.slice(0,6))}<h4>Topic mix</h4>${d.topics.map((t,j)=>`<div class="row"><span>Topic ${j+1}</span><div class="bar" style="width:${t*100}%"></div><span>${t.toFixed(2)}</span></div>`).join('')}</article>`).join('');
+ document.getElementById('topics').innerHTML=D.topics.map(t=>`<h3>Topic ${t.id}</h3>${bars(t.terms)}`).join('');
+ let h='<table><tr><th></th>'+D.docs.map(d=>`<th>${d.name}</th>`).join('')+'</tr>';
+ D.similarity.forEach((r,i)=>{h+=`<tr><th>${D.docs[i].name}</th>`+r.map(v=>`<td style="background:rgba(22,163,74,${v})">${v.toFixed(2)}</td>`).join('')+'</tr>'});
+ document.getElementById('sim').innerHTML=h+'</table>'; search('');
+}
+function search(q){q=q.toLowerCase();const hits=D.docs.filter(d=>!q||d.text.toLowerCase().includes(q)||d.name.toLowerCase().includes(q));
+ document.getElementById('results').innerHTML=hits.length?hits.map(d=>`<p><strong>${d.name}</strong> — ${d.text.slice(0,200)}…</p>`).join(''):'<p>No matches.</p>'}
+document.getElementById('q').addEventListener('input',e=>search(e.target.value));
+document.getElementById('classify').onclick=()=>{
+ const toks=document.getElementById('txt').value.toLowerCase().match(/[a-z][a-z\-']+/g)||[];
+ const idx={};D.vocab.forEach((t,i)=>idx[t]=i);const v=new Array(D.vocab.length).fill(0);
+ toks.forEach(t=>{if(t in idx)v[idx[t]]+=D.idf[idx[t]]});
+ const n=Math.sqrt(v.reduce((s,x)=>s+x*x,0))||1;const u=v.map(x=>x/n);
+ const scores=D.doc_vectors.map((dv,i)=>({name:D.docs[i].name,score:dv.reduce((s,x,j)=>s+x*u[j],0)})).sort((a,b)=>b.score-a.score);
+ document.getElementById('cls').innerHTML='<h3>Closest culture: '+scores[0].name+'</h3>'+bars(scores);
+};
+</script></body></html>

@@ -33,6 +33,7 @@ input,textarea{width:100%;padding:.7rem;border:1px solid #ccc;border-radius:8px;
 .frame-label{font-size:.85rem;word-break:break-word}
 @media(max-width:640px){.frame-row{grid-template-columns:56px 1fr 52px}.frame-row .bar{display:none}}
 .warn{background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:1rem;margin:1rem 0}
+.apa p{padding-left:2em;text-indent:-2em;margin:.45em 0;overflow-wrap:anywhere}.apa .note{padding-left:0;text-indent:0}
 </style></head><body>
 <header><h1>Sculpture Origin — Computer Vision</h1>
 <p>Deep-learning image embeddings rank your sculpture pictures — or frames from your video — against sourced reference sculptures from across Africa.</p>
@@ -65,38 +66,49 @@ Nothing is uploaded — all processing is local.</p></div>
 <div id="text-results"></div></section>
 
 <section class="card"><h2>Methods</h2>
-<p><strong>Computer vision / deep learning:</strong> TensorFlow.js MobileNet v2 (pretrained on ImageNet)
+<p><strong>Computer vision / deep learning:</strong> TensorFlow.js (Smilkov et al., 2019) MobileNetV2 (Sandler et al., 2018), pretrained on ImageNet (Deng et al., 2009),
 extracts a deep image embedding for each of your pictures, each extracted video frame, and every
 reference image. The picture/frame embeddings are averaged into one combined query vector; cultures are
 ranked by cosine similarity (best reference per culture, with the mean also shown), and each picture/frame
 also gets its own closest-culture score in the chart above the references. Video frames are extracted
 locally with the browser's video/canvas APIs — the video file itself is never uploaded. If the model CDN
 cannot load, a clearly labelled classical fallback (colour + edge-orientation histograms) is used instead.</p>
-<p><strong>Facial detection (privacy, detection only):</strong> BlazeFace (TensorFlow.js)
+<p><strong>Facial detection (privacy, detection only):</strong> BlazeFace (Bazarevsky et al., 2019), run with TensorFlow.js (Smilkov et al., 2019),
 locates faces in your pictures and extracted video frames, draws boxes, shows cropped/enhanced
 face regions, and — by default — blurs faces before culture matching, all locally. It does
 <strong>not</strong> identify any person (no face recognition) and does <strong>not</strong> infer
 ethnicity, tribe or culture from a face; culture is matched from sculpture, clothing, objects
 and context.</p>
-<p><strong>Deep text embeddings:</strong> the Universal Sentence Encoder embeds your description and one
+<p><strong>Deep text embeddings:</strong> the Universal Sentence Encoder (Cer et al., 2018) embeds your description and one
 short style description per culture, again ranked by cosine similarity. This complements the TF-IDF/NMF
 topic modelling on the <a href="index.html">main explorer page</a>.</p>
 <p id="ref-count" class="src"></p></section>
 
 <section class="card"><h2>Sculpture visualisations</h2><div id="sculpture-viz">Loading charts…</div></section>
 <section class="card"><h2>Reference sculptures &amp; attribution</h2>
-<p class="src">Every image is from Wikimedia Commons and remains under its own licence;
-credit and licence are shown per image with a link to its file page. Reference set built by
+<p class="src">Every image is from Wikimedia Commons (Wikimedia Commons contributors, n.d.) and remains under its own licence; an APA 7 image reference, credit and licence are shown per image with a link to its file page. Reference set built by
 <code>build_vision_refs.py</code> into <code>sculpture-references.json</code>.</p>
 <div id="gallery" class="grid"></div></section>
 
 <section class="card"><h2>Share this tool</h2>
 <p>Help African heritage reach people globally — share on your board of choice:</p>
 <div id="share-buttons"></div></section>
-<section class="card"><h2>How to cite (APA 7)</h2>
-<p>Akinpelu, P. (2026). <em>Nigeria's cultural heritage using topic modelling</em> [Preprint]. Zenodo. https://doi.org/10.5281/zenodo.24963699</p>
-<p>Akinpelu, P. (2026). <em>Nigeria Cultural Heritage Datasets</em> [Data set]. Zenodo. https://doi.org/10.5281/zenodo.24664669</p>
-<p>Wikimedia Commons contributors. (n.d.). Reference images listed above. <em>Wikimedia Commons</em>. https://commons.wikimedia.org — licences as shown per image.</p>
+<section class="card"><h2>References (APA 7th edition)</h2>
+<div class="apa">
+<p>Akinpelu, P. (2026a). <em>Nigeria Cultural Heritage Datasets</em> [Data set]. Zenodo. <a href="https://doi.org/10.5281/zenodo.24664669">https://doi.org/10.5281/zenodo.24664669</a></p>
+<p>Akinpelu, P. (2026b). <em>Nigeria's cultural heritage using topic modelling</em> [Preprint]. Zenodo. <a href="https://doi.org/10.5281/zenodo.24963699">https://doi.org/10.5281/zenodo.24963699</a></p>
+<p>Bazarevsky, V., Kartynnik, Y., Vakunov, A., Raveendran, K., &amp; Grundmann, M. (2019). <em>BlazeFace: Sub-millisecond neural face detection on mobile GPUs</em> [Preprint]. arXiv. <a href="https://doi.org/10.48550/arXiv.1907.05047">https://doi.org/10.48550/arXiv.1907.05047</a></p>
+<p>Cer, D., Yang, Y., Kong, S.-y., Hua, N., Limtiaco, N., St. John, R., Constant, N., Guajardo-Céspedes, M., Yuan, S., Tar, C., Sung, Y.-H., Strope, B., &amp; Kurzweil, R. (2018). <em>Universal sentence encoder</em> [Preprint]. arXiv. <a href="https://doi.org/10.48550/arXiv.1803.11175">https://doi.org/10.48550/arXiv.1803.11175</a></p>
+<p>Deng, J., Dong, W., Socher, R., Li, L.-J., Li, K., &amp; Fei-Fei, L. (2009). ImageNet: A large-scale hierarchical image database. In <em>2009 IEEE Conference on Computer Vision and Pattern Recognition</em> (pp. 248–255). IEEE. <a href="https://doi.org/10.1109/CVPR.2009.5206848">https://doi.org/10.1109/CVPR.2009.5206848</a></p>
+<p>Sandler, M., Howard, A., Zhu, M., Zhmoginov, A., &amp; Chen, L.-C. (2018). MobileNetV2: Inverted residuals and linear bottlenecks. In <em>2018 IEEE/CVF Conference on Computer Vision and Pattern Recognition</em> (pp. 4510–4520). IEEE. <a href="https://doi.org/10.1109/CVPR.2018.00474">https://doi.org/10.1109/CVPR.2018.00474</a></p>
+<p>Smilkov, D., Thorat, N., Assogba, Y., Yuan, A., Kreeger, N., Yu, P., Zhang, K., Cai, S., Nielsen, E., Soergel, D., Bileschi, S., Terry, M., Nicholson, C., Gupta, S. N., Sirajuddin, S., Sculley, D., Monga, R., Corrado, G., Viégas, F. B., &amp; Wattenberg, M. (2019). TensorFlow.js: Machine learning for the web and beyond. <em>Proceedings of Machine Learning and Systems, 1</em>, 309–321. <a href="https://proceedings.mlsys.org/paper_files/paper/2019/hash/acd593d2db87a799a8d3da5a860c028e-Abstract.html">https://proceedings.mlsys.org/paper_files/paper/2019/hash/acd593d2db87a799a8d3da5a860c028e-Abstract.html</a></p>
+<p>TensorFlow. (n.d.). <em>TensorFlow.js</em> (Version 4.22.0) [Computer software]. Retrieved December 21, 2026, from <a href="https://www.tensorflow.org/js">https://www.tensorflow.org/js</a></p>
+<p>TensorFlow Models. (n.d.-a). <em>BlazeFace</em> (Version 0.0.7) [Computer software]. Retrieved December 21, 2026, from <a href="https://www.npmjs.com/package/@tensorflow-models/blazeface">https://www.npmjs.com/package/@tensorflow-models/blazeface</a></p>
+<p>TensorFlow Models. (n.d.-b). <em>MobileNet</em> (Version 2.1.1) [Computer software]. Retrieved December 21, 2026, from <a href="https://www.npmjs.com/package/@tensorflow-models/mobilenet">https://www.npmjs.com/package/@tensorflow-models/mobilenet</a></p>
+<p>TensorFlow Models. (n.d.-c). <em>Universal Sentence Encoder</em> (Version 1.3.3) [Computer software]. Retrieved December 21, 2026, from <a href="https://www.npmjs.com/package/@tensorflow-models/universal-sentence-encoder">https://www.npmjs.com/package/@tensorflow-models/universal-sentence-encoder</a></p>
+<p>Wikimedia Commons contributors. (n.d.). <em>Wikimedia Commons</em>. Retrieved December 21, 2026, from <a href="https://commons.wikimedia.org">https://commons.wikimedia.org</a></p>
+<p class="note">Each reference image above carries its own APA 7 image reference (creator, n.d., title [Photograph], <em>Wikimedia Commons</em>, file-page URL, licence) because creators and licences differ by image.</p>
+</div>
 <p>ORCID: <a href="https://orcid.org/0009-0007-4489-5642">0009-0007-4489-5642</a> · MIT licence (code); reference images remain under their stated licences.</p></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>

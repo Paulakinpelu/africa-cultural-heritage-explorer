@@ -1,11 +1,29 @@
 cff-version: 1.2.0
+message: "If you use this software, please cite it as below (APA 7 references in REFERENCES.md)."
 title: "Africa Cultural Heritage Explorer"
-authors: [{family-names: Akinpelu, given-names: Paul, orcid: "https://orcid.org/0009-0007-4489-5642"}]
+authors:
+  - family-names: Akinpelu
+    given-names: Paul
+    orcid: "https://orcid.org/0009-0007-4489-5642"
 license: MIT
 references:
-  - type: article
-    title: "Nigeria's cultural heritage using topic modelling"
-    doi: 10.5281/zenodo.24963699
   - type: dataset
     title: "Nigeria Cultural Heritage Datasets"
+    authors:
+      - family-names: Akinpelu
+        given-names: Paul
+    year: 2026
+    publisher:
+      name: Zenodo
     doi: 10.5281/zenodo.24664669
+    url: "https://doi.org/10.5281/zenodo.24664669"
+  - type: article
+    title: "Nigeria's cultural heritage using topic modelling"
+    authors:
+      - family-names: Akinpelu
+        given-names: Paul
+    year: 2026
+    publisher:
+      name: Zenodo
+    doi: 10.5281/zenodo.24963699
+    url: "https://doi.org/10.5281/zenodo.24963699"

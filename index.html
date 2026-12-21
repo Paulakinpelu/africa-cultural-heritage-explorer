@@ -1,48 +1,102 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Africa Cultural Heritage Explorer — Paul Akinpelu</title>
-<meta name="description" content="Explore Nigerian cultural heritage with TF-IDF and NMF topic modelling, search, similarity and a text classifier. Dataset DOI 10.5281/zenodo.24664669.">
+<meta name="description" content="Explore 43 cultures across North, West, East, Central and Southern Africa with TF-IDF and NMF topic modelling, search, similarity networks, visualisations, a text classifier and computer-vision sculpture matching.">
+<meta name="keywords" content="African heritage, cultural heritage, Africa, digital humanities, topic modelling, NLP, machine learning, deep learning, computer vision, African art, sculpture, museum collections, open science, data visualisation">
+<meta name="author" content="Paul Akinpelu"><meta name="robots" content="index,follow">
+<meta name="theme-color" content="#14532d">
+<link rel="canonical" href="https://paulakinpelu.github.io/africa-cultural-heritage-explorer/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Africa Cultural Heritage Explorer">
+<meta property="og:title" content="Africa Cultural Heritage Explorer — Paul Akinpelu">
+<meta property="og:description" content="43 African cultures explored with machine learning: topic modelling, similarity, visualisations and computer-vision sculpture matching. Free and open.">
+<meta property="og:url" content="https://paulakinpelu.github.io/africa-cultural-heritage-explorer/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Africa Cultural Heritage Explorer — Paul Akinpelu">
+<meta name="twitter:description" content="43 African cultures, ML topic modelling, similarity networks and CV sculpture matching. #AfricanHeritage #DigitalHumanities #MachineLearning">
 <style>
 body{font-family:system-ui,Arial,sans-serif;margin:0;background:#faf7f0;color:#1c1917}header{background:#14532d;color:#fff;padding:2rem}main{max-width:1100px;margin:auto;padding:1rem}
-.card{background:#fff;border:1px solid #e7e5e4;border-radius:12px;padding:1rem;margin:1rem 0}button{background:#b45309;color:#fff;border:0;padding:.6rem 1rem;border-radius:8px;cursor:pointer}
+.card{background:#fff;border:1px solid #e7e5e4;border-radius:12px;padding:1rem;margin:1rem 0}button{background:#b45309;color:#fff;border:0;padding:.6rem 1rem;border-radius:8px;cursor:pointer;margin:.2rem}
+button.filter{background:#e7e5e4;color:#1c1917}button.filter.active{background:#14532d;color:#fff}
 input,textarea{width:100%;padding:.7rem;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}.bar{height:14px;background:#16a34a;border-radius:4px}.row{display:grid;grid-template-columns:160px 1fr 60px;gap:.5rem;align-items:center;margin:.3rem 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:.4rem;text-align:center}a{color:#14532d}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem}a{color:#14532d}.tag{display:inline-block;background:#fef3c7;border-radius:999px;padding:.15rem .6rem;font-size:.85rem;margin-right:.3rem}
+.share-btn{display:inline-block;background:#14532d;color:#fff!important;border:0;padding:.6rem 1rem;border-radius:8px;cursor:pointer;margin:.2rem;text-decoration:none;font-size:1rem}
+.src{font-size:.85rem;color:#57534e}.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:.65rem}td,th{border:1px solid #eee;padding:.15rem;text-align:center;min-width:18px}
 </style></head><body>
-<header><h1>Africa Cultural Heritage Explorer</h1><p>Nigerian heritage topic modelling — Bini, Hausa-Fulani, Igbo, Ijaw and Yoruba cultures.</p>
-<p>By Paul Akinpelu · <a style="color:#fde68a" href="https://doi.org/10.5281/zenodo.24963699">Manuscript DOI</a> · <a style="color:#fde68a" href="https://doi.org/10.5281/zenodo.24664669">Dataset DOI</a> · <a style="color:#fde68a" href="https://github.com/Paulakinpelu/Nigeria-Cultural-Heritage-Topic-Modelling-using-BERTopic-LDA">Code</a></p></header>
+<header><h1>Africa Cultural Heritage Explorer</h1>
+<p id="subtitle">Cultures across North, West, East, Central and Southern Africa — tribe, dialect, folklore, festivals, food, clothing, music, religion, art and sites — with topic modelling, similarity and classification.</p>
+<p>By Paul Akinpelu · <a style="color:#fde68a" href="https://doi.org/10.5281/zenodo.24963699">Manuscript DOI</a> · <a style="color:#fde68a" href="https://doi.org/10.5281/zenodo.24664669">Nigeria Dataset DOI</a> · <a style="color:#fde68a" href="https://github.com/Paulakinpelu/Nigeria-Cultural-Heritage-Topic-Modelling-using-BERTopic-LDA">Original Code</a></p></header>
 <main>
-<section class="card"><h2>Search the heritage corpus</h2><input id="q" placeholder="Search e.g. festival, language, river, kingdom…" aria-label="Search"><div id="results"></div></section>
+<section class="card"><h2>Search &amp; filter by region</h2>
+<input id="q" placeholder="Search tribe, dialect, folklore, festival, food, clothing, music, religion, sculpture, sites…" aria-label="Search">
+<p><label>Show cultures with sourced information on:
+<select id="field" aria-label="Heritage field filter"><option value="">All heritage fields</option></select></label></p>
+<p id="filters"></p><p id="count"></p><div id="results"></div></section>
 <section class="card"><h2>Heritage explorer</h2><div id="docs" class="grid"></div></section>
-<section class="card"><h2>NMF topics (k=3, computed from the corpus)</h2><p id="note"></p><div id="topics"></div></section>
-<section class="card"><h2>Culture similarity (TF-IDF cosine)</h2><div id="sim"></div></section>
+<section class="card"><h2 id="topics-title">NMF topics</h2><p id="note"></p><div id="topics"></div></section>
+<section class="card"><h2>Culture similarity (TF-IDF cosine)</h2><h3>Closest culture pairs</h3><div id="pairs"></div>
+<h3>Similarity heatmap</h3><div class="scroll" id="sim"></div></section>
 <section class="card"><h2>Text classifier — which culture is this text closest to?</h2>
-<textarea id="txt" rows="5" placeholder="Paste heritage text here…">The Yoruba people celebrate festivals with drumming, language and oral traditions.</textarea>
+<textarea id="txt" rows="5" placeholder="Paste heritage text here…">Nomadic desert travellers cross the Sahara with camels, wearing indigo veils and speaking Tamasheq.</textarea>
 <p><button id="classify">Classify text</button></p><div id="cls"></div></section>
-<section class="card"><h2>Methods &amp; honesty note</h2><p>This app computes TF-IDF and Non-Negative Matrix Factorisation (NMF) topics, cosine similarity and nearest-culture classification from the deposited 5-document corpus at build time. Latent Dirichlet Allocation (LDA) and BERTopic are the methods named in the original study and repository. No coherence, accuracy or performance metrics are claimed for this small corpus.</p>
-<h3>How to cite (APA 7)</h3><p>Akinpelu, P. (2026). <em>Nigeria's cultural heritage using topic modelling</em> [Preprint]. Zenodo. https://doi.org/10.5281/zenodo.24963699</p>
+<section class="card"><h2>Visualisations</h2><div id="visualisations">Loading charts…</div></section>
+<section class="card"><h2>Share this explorer</h2>
+<p>Help African heritage reach people globally — share on your board of choice:</p>
+<div id="share-buttons"></div></section>
+<section class="card"><h2>Methods, sources &amp; honesty note</h2>
+<p>This app computes TF-IDF and Non-Negative Matrix Factorisation (NMF) topics, cosine similarity and nearest-culture classification at build time (<code>build_data.py</code>). The corpus combines the original five Nigerian cultures from Paul Akinpelu's deposited dataset with pan-African cultures sourced from English Wikipedia introductory extracts (<code>fetch_sources.py</code>), each entry attributed below and on its card. Latent Dirichlet Allocation (LDA) and BERTopic are the methods named in the original Nigeria study and repository. No coherence, accuracy or performance metrics are claimed; similarity reflects shared vocabulary in these short source texts, not cultural closeness in any deeper sense. Each culture card also carries sourced heritage fields — tribe/ethnic group and subgroups, language and dialects, folk traditions and folklore, festivals, clothing, food, music and dance, religion and beliefs, art and sculpture, and notable sites — quoted verbatim from the culture's English Wikipedia article (CC BY-SA 4.0, section linked per field; re-fetch with <code>fetch_enrichment.py</code>), plus structured Wikidata labels (CC0) for languages, religion and country where present. A field the sourced article does not cover is shown as not stated, never filled in. Culture names, regions and homelands are simplified labels for exploration; 'tribe' is used only as the familiar label for ethnic group/subgroups.</p>
+<h3>Sources &amp; licences</h3><div id="sources"></div>
+<h3>How to cite (APA 7)</h3>
+<p>Akinpelu, P. (2026). <em>Nigeria's cultural heritage using topic modelling</em> [Preprint]. Zenodo. https://doi.org/10.5281/zenodo.24963699</p>
 <p>Akinpelu, P. (2026). <em>Nigeria Cultural Heritage Datasets</em> [Data set]. Zenodo. https://doi.org/10.5281/zenodo.24664669</p>
-<p>ORCID: <a href="https://orcid.org/0009-0007-4489-5642">0009-0007-4489-5642</a> · Scholar: <a href="https://scholar.google.com/citations?user=SHcDA0QAAAAJ&hl=en">profile</a> · MIT licence (code)</p></section>
+<p>Wikipedia contributors. (n.d.). Articles listed above. <em>Wikipedia</em>. https://en.wikipedia.org — text under CC BY-SA 4.0.</p>
+<p>ORCID: <a href="https://orcid.org/0009-0007-4489-5642">0009-0007-4489-5642</a> · Scholar: <a href="https://scholar.google.com/citations?user=SHcDA0QAAAAJ&amp;hl=en">profile</a> · MIT licence (code); corpus texts remain under their stated licences.</p></section>
 </main>
 <script>
-let D;
+let D, region='All', field='';
+const FIELDS={tribe_ethnic_group:'Tribe / ethnic group & subgroups',language_dialects:'Language & dialects',folk_traditions:'Folk traditions & folklore',festivals:'Festivals',clothing:'Clothing',food:'Food',music_dance:'Music & dance',religion_beliefs:'Religion & beliefs',art_sculpture:'Art & sculpture',notable_sites:'Notable sites & kingdoms'};
+function enrichText(d){const e=d.enrichment;if(!e)return'';return Object.values(e.fields).filter(Boolean).map(f=>f.text).join(' ')+' '+Object.values(e.structured||{}).flat().join(' ')}
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;render()});
-function bars(items){return items.map(i=>`<div class="row"><span>${i.term||i.name}</span><div class="bar" style="width:${Math.min(100,(i.weight||i.score)*300)}%"></div><span>${(i.weight||i.score).toFixed(3)}</span></div>`).join('')}
+function bars(items){return items.map(i=>`<div class="row"><span>${esc(i.term||i.name)}</span><div class="bar" style="width:${Math.min(100,(i.weight||i.score)*300)}%"></div><span>${(i.weight||i.score).toFixed(3)}</span></div>`).join('')}
+function visible(){const q=document.getElementById('q').value.toLowerCase();
+ return D.docs.map((d,i)=>({...d,i})).filter(d=>(region==='All'||d.region===region)&&(!field||(d.enrichment&&d.enrichment.fields[field]))&&(!q||(d.text+' '+d.name+' '+d.homeland+' '+enrichText(d)).toLowerCase().includes(q)))}
 function render(){
- document.getElementById('note').textContent=D.corpus.note+` Corpus: ${D.corpus.documents} documents, ${D.corpus.total_words} words, vocabulary ${D.corpus.vocabulary}.`;
- document.getElementById('docs').innerHTML=D.docs.map((d,i)=>`<article class="card"><h3>${d.name}</h3><p>${d.words} words</p><p>${d.text.slice(0,280)}…</p><h4>Keywords</h4>${bars(d.keywords.slice(0,6))}<h4>Topic mix</h4>${d.topics.map((t,j)=>`<div class="row"><span>Topic ${j+1}</span><div class="bar" style="width:${t*100}%"></div><span>${t.toFixed(2)}</span></div>`).join('')}</article>`).join('');
+ const regions=['All',...Object.keys(D.corpus.regions)];
+ document.getElementById('filters').innerHTML=regions.map(r=>`<button class="filter${r===region?' active':''}" data-r="${r}">${r}${r==='All'?' ('+D.corpus.documents+')':' ('+D.corpus.regions[r]+')'}</button>`).join('');
+ document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{region=b.dataset.r;render()});
+ const fsel=document.getElementById('field');
+ if(fsel.options.length===1){Object.entries(FIELDS).forEach(([k,v])=>{const o=document.createElement('option');o.value=k;o.textContent=v+' ('+((D.corpus.enrichment_coverage||{})[k]||0)+'/'+D.corpus.documents+')';fsel.appendChild(o)});fsel.onchange=()=>{field=fsel.value;render()}}
+ const vis=visible();
+ document.getElementById('count').textContent=`Showing ${vis.length} of ${D.corpus.documents} cultures · ${D.corpus.total_words.toLocaleString()} words · vocabulary ${D.corpus.vocabulary}`;
+ document.getElementById('results').innerHTML=vis.length?vis.map(d=>`<p><strong>${esc(d.name)}</strong> <span class="tag">${esc(d.region)}</span> ${esc(d.text.slice(0,180))}…</p>`).join(''):'<p>No matches.</p>';
+ document.getElementById('docs').innerHTML=vis.map(d=>{
+  const near=D.similarity[d.i].map((v,j)=>({name:D.docs[j].name,v})).filter(x=>x.name!==d.name).sort((a,b)=>b.v-a.v).slice(0,3);
+  return `<article class="card"><h3>${esc(d.name)}</h3><p><span class="tag">${esc(d.region)}</span><span class="tag">${esc(d.homeland)}</span></p>
+  <p>${esc(d.text.slice(0,340))}…</p><h4>Keywords (TF-IDF)</h4>${bars(d.keywords.slice(0,6))}
+  <h4>Topic mix</h4>${d.topics.map((t,j)=>t>0.03?`<div class="row"><span>Topic ${j+1}</span><div class="bar" style="width:${t*100}%"></div><span>${t.toFixed(2)}</span></div>`:'').join('')}
+  <h4>Closest in corpus</h4><p>${near.map(x=>esc(x.name)+' ('+x.v.toFixed(2)+')').join(' · ')}</p>
+  ${d.enrichment?`<details><summary><strong>Tribe, dialect, folklore & more</strong> (${Object.values(d.enrichment.fields).filter(Boolean).length}/10 sourced fields)</summary>
+  ${Object.entries(d.enrichment.structured||{}).map(([k,v])=>v.length?`<p><span class="tag">${esc(k.replace(/_/g,' '))}: ${esc(v.join(', '))}</span></p>`:'').join('')}
+  ${Object.entries(FIELDS).map(([k,label])=>{const f=d.enrichment.fields[k];return f?`<h4>${label}</h4><p>${esc(f.text)}</p><p class="src">— <a href="${f.source_url}">${esc(f.source_title)} § ${esc(f.section)}</a>, ${esc(f.source)}, ${esc(f.licence)}</p>`:`<h4>${label}</h4><p class="src">Not stated in the sourced article.</p>`}).join('')}
+  <p class="src">Structured labels: <a href="${d.enrichment.wikidata_url}">Wikidata ${esc(d.enrichment.wikidata||'')}</a> (CC0) where present.</p></details>`:''}
+  <p class="src">Source: <a href="${d.source_url}">${esc(d.source_title)}</a> — ${esc(d.source)}, ${esc(d.licence)} · ${d.words} words</p></article>`}).join('');
+ document.getElementById('topics-title').textContent=`NMF topics (k=${D.topics.length}, computed from the corpus)`;
+ document.getElementById('note').textContent=D.corpus.note;
  document.getElementById('topics').innerHTML=D.topics.map(t=>`<h3>Topic ${t.id}</h3>${bars(t.terms)}`).join('');
- let h='<table><tr><th></th>'+D.docs.map(d=>`<th>${d.name}</th>`).join('')+'</tr>';
- D.similarity.forEach((r,i)=>{h+=`<tr><th>${D.docs[i].name}</th>`+r.map(v=>`<td style="background:rgba(22,163,74,${v})">${v.toFixed(2)}</td>`).join('')+'</tr>'});
- document.getElementById('sim').innerHTML=h+'</table>'; search('');
+ const pairs=[];D.similarity.forEach((r,i)=>r.forEach((v,j)=>{if(j>i)pairs.push({a:D.docs[i].name,b:D.docs[j].name,v})}));
+ pairs.sort((x,y)=>y.v-x.v);
+ document.getElementById('pairs').innerHTML=pairs.slice(0,10).map(p=>`<p><strong>${esc(p.a)}</strong> ↔ <strong>${esc(p.b)}</strong> — ${p.v.toFixed(3)}</p>`).join('');
+ let h='<table><tr><th></th>'+D.docs.map(d=>`<th title="${esc(d.name)}">${esc(d.name.slice(0,3))}</th>`).join('')+'</tr>';
+ D.similarity.forEach((r,i)=>{h+=`<tr><th>${esc(D.docs[i].name)}</th>`+r.map((v,j)=>`<td title="${esc(D.docs[i].name)} / ${esc(D.docs[j].name)}: ${v.toFixed(2)}" style="background:rgba(22,163,74,${v})"></td>`).join('')+'</tr>'});
+ document.getElementById('sim').innerHTML=h+'</table>';
+ document.getElementById('sources').innerHTML=D.docs.map(d=>`<p class="src">${esc(d.name)} (${esc(d.region)}): <a href="${d.source_url}">${esc(d.source_title)}</a> — ${esc(d.source)}, ${esc(d.licence)}</p>`).join('');
 }
-function search(q){q=q.toLowerCase();const hits=D.docs.filter(d=>!q||d.text.toLowerCase().includes(q)||d.name.toLowerCase().includes(q));
- document.getElementById('results').innerHTML=hits.length?hits.map(d=>`<p><strong>${d.name}</strong> — ${d.text.slice(0,200)}…</p>`).join(''):'<p>No matches.</p>'}
-document.getElementById('q').addEventListener('input',e=>search(e.target.value));
+document.getElementById('q').addEventListener('input',render);
 document.getElementById('classify').onclick=()=>{
  const toks=document.getElementById('txt').value.toLowerCase().match(/[a-z][a-z\-']+/g)||[];
  const idx={};D.vocab.forEach((t,i)=>idx[t]=i);const v=new Array(D.vocab.length).fill(0);
  toks.forEach(t=>{if(t in idx)v[idx[t]]+=D.idf[idx[t]]});
  const n=Math.sqrt(v.reduce((s,x)=>s+x*x,0))||1;const u=v.map(x=>x/n);
- const scores=D.doc_vectors.map((dv,i)=>({name:D.docs[i].name,score:dv.reduce((s,x,j)=>s+x*u[j],0)})).sort((a,b)=>b.score-a.score);
- document.getElementById('cls').innerHTML='<h3>Closest culture: '+scores[0].name+'</h3>'+bars(scores);
+ const scores=D.doc_vectors.map((dv,i)=>({name:D.docs[i].name+' ('+D.docs[i].region+')',score:dv.reduce((s,x,j)=>s+x*u[j],0)})).sort((a,b)=>b.score-a.score);
+ document.getElementById('cls').innerHTML='<h3>Closest culture: '+esc(scores[0].name)+'</h3>'+bars(scores.slice(0,8))+'<p class="src">Nearest-neighbour TF-IDF cosine over the corpus vocabulary; no accuracy is claimed.</p>';
 };
-</script></body></html>
+</script><script src="visualizations.js"></script><script src="share.js"></script></body></html>

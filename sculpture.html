@@ -1,0 +1,108 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sculpture Origin — Computer Vision · Africa Cultural Heritage Explorer</title>
+<meta name="description" content="Upload sculpture pictures or a video and rank likely African cultural origins by deep-learning image embeddings (TensorFlow.js MobileNet) against sourced Wikimedia Commons references.">
+<meta name="keywords" content="African sculpture, African art, computer vision, deep learning, machine learning, cultural heritage, museum collections, digital humanities, sculpture identification, TensorFlow.js">
+<meta name="author" content="Paul Akinpelu"><meta name="robots" content="index,follow">
+<meta name="theme-color" content="#14532d">
+<link rel="canonical" href="https://paulakinpelu.github.io/africa-cultural-heritage-explorer/sculpture.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Africa Cultural Heritage Explorer">
+<meta property="og:title" content="Sculpture Origin — Computer Vision · Africa Cultural Heritage Explorer">
+<meta property="og:description" content="Which culture made this sculpture? Upload pictures or a video — deep-learning image matching ranks likely African cultural origins against sourced museum references.">
+<meta property="og:url" content="https://paulakinpelu.github.io/africa-cultural-heritage-explorer/sculpture.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Sculpture Origin — Computer Vision">
+<meta name="twitter:description" content="Deep-learning sculpture matching across African cultures. #AfricanArt #ComputerVision #MachineLearning #AfricanHeritage">
+<style>
+body{font-family:system-ui,Arial,sans-serif;margin:0;background:#faf7f0;color:#1c1917}header{background:#14532d;color:#fff;padding:2rem}main{max-width:1100px;margin:auto;padding:1rem}
+.card{background:#fff;border:1px solid #e7e5e4;border-radius:12px;padding:1rem;margin:1rem 0}button{background:#b45309;color:#fff;border:0;padding:.6rem 1rem;border-radius:8px;cursor:pointer;margin:.2rem}
+button.filter{background:#e7e5e4;color:#1c1917}button:disabled{opacity:.5;cursor:wait}
+input,textarea{width:100%;padding:.7rem;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
+.bar{height:14px;background:#16a34a;border-radius:4px}.row{display:grid;grid-template-columns:220px 1fr 60px;gap:.5rem;align-items:center;margin:.3rem 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}a{color:#14532d}
+.tag{display:inline-block;background:#fef3c7;border-radius:999px;padding:.15rem .6rem;font-size:.85rem}
+.share-btn{display:inline-block;background:#14532d;color:#fff!important;border:0;padding:.6rem 1rem;border-radius:8px;cursor:pointer;margin:.2rem;text-decoration:none;font-size:1rem}
+.src{font-size:.85rem;color:#57534e}.sim{font-weight:700;color:#14532d}
+.ref img{width:100%;height:220px;object-fit:cover;border-radius:8px;background:#f5f5f4}
+#drop{border:2px dashed #b45309;border-radius:12px;padding:1.2rem;text-align:center;background:#fffbeb}
+#drop.over{background:#fef3c7}
+#thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.7rem}
+.thumb{margin:0}.thumb img{width:100%;height:110px;object-fit:cover;border-radius:8px;background:#f5f5f4}
+.thumb figcaption{font-size:.78rem;color:#57534e;word-break:break-word}
+.frame-row{display:grid;grid-template-columns:72px minmax(150px,1fr) 1fr 60px;gap:.5rem;align-items:center;margin:.35rem 0}
+.frame-row img{width:72px;height:54px;object-fit:cover;border-radius:6px;background:#f5f5f4}
+.frame-label{font-size:.85rem;word-break:break-word}
+@media(max-width:640px){.frame-row{grid-template-columns:56px 1fr 52px}.frame-row .bar{display:none}}
+.warn{background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:1rem;margin:1rem 0}
+</style></head><body>
+<header><h1>Sculpture Origin — Computer Vision</h1>
+<p>Deep-learning image embeddings rank your sculpture pictures — or frames from your video — against sourced reference sculptures from across Africa.</p>
+<p><a style="color:#fde68a" href="index.html">← Africa Cultural Heritage Explorer</a> · By Paul Akinpelu ·
+<a style="color:#fde68a" href="https://doi.org/10.5281/zenodo.24963699">Manuscript DOI</a> ·
+<a style="color:#fde68a" href="https://doi.org/10.5281/zenodo.24664669">Dataset DOI</a></p></header>
+<main>
+<section class="warn"><strong>Honest limits:</strong> this tool measures <em>visual similarity</em>
+to a small reference set (below). It does <strong>not</strong> prove provenance, authenticity, age or value,
+and no accuracy is claimed. Background, lighting and camera angle affect scores. For a real attribution,
+compare with museum records and consult a specialist. Your pictures and videos are analysed locally in your browser and are not uploaded.</section>
+
+<section class="card"><h2>1 · Add sculpture pictures and/or a video</h2>
+<div id="drop"><p>Drag &amp; drop pictures and/or videos here, or</p>
+<input id="file" type="file" accept="image/*,video/*" multiple aria-label="Upload sculpture pictures or videos">
+<p class="src">Multiple pictures welcome (up to 20). Videos (up to 3, MP4/WebM work best):
+up to 12 frames are extracted in your browser and averaged with any pictures.
+Nothing is uploaded — all processing is local.</p></div>
+<p id="samples"></p>
+<div id="preview-wrap" style="display:none"><h3>Your pictures &amp; video frames</h3>
+<p id="preview-count" class="src"></p><div id="thumbs"></div></div>
+<p><button id="analyse">Identify likely origin</button>
+<button id="clear" class="filter">Clear pictures / video</button></p>
+<p id="status" role="status">Loading references…</p>
+<div id="results"></div></section>
+
+<section class="card"><h2>2 · Or describe it — deep text embeddings</h2>
+<textarea id="desc" rows="3" placeholder="e.g. dark wooden mask, oval face, slit eyes, smooth polished surface">Cast bronze head wearing coral bead regalia and a crown, scarification marks on the forehead.</textarea>
+<p><button id="text-match">Match description</button></p>
+<div id="text-results"></div></section>
+
+<section class="card"><h2>Methods</h2>
+<p><strong>Computer vision / deep learning:</strong> TensorFlow.js MobileNet v2 (pretrained on ImageNet)
+extracts a deep image embedding for each of your pictures, each extracted video frame, and every
+reference image. The picture/frame embeddings are averaged into one combined query vector; cultures are
+ranked by cosine similarity (best reference per culture, with the mean also shown), and each picture/frame
+also gets its own closest-culture score in the chart above the references. Video frames are extracted
+locally with the browser's video/canvas APIs — the video file itself is never uploaded. If the model CDN
+cannot load, a clearly labelled classical fallback (colour + edge-orientation histograms) is used instead.</p>
+<p><strong>Facial detection (privacy, detection only):</strong> BlazeFace (TensorFlow.js)
+locates faces in your pictures and extracted video frames, draws boxes, shows cropped/enhanced
+face regions, and — by default — blurs faces before culture matching, all locally. It does
+<strong>not</strong> identify any person (no face recognition) and does <strong>not</strong> infer
+ethnicity, tribe or culture from a face; culture is matched from sculpture, clothing, objects
+and context.</p>
+<p><strong>Deep text embeddings:</strong> the Universal Sentence Encoder embeds your description and one
+short style description per culture, again ranked by cosine similarity. This complements the TF-IDF/NMF
+topic modelling on the <a href="index.html">main explorer page</a>.</p>
+<p id="ref-count" class="src"></p></section>
+
+<section class="card"><h2>Sculpture visualisations</h2><div id="sculpture-viz">Loading charts…</div></section>
+<section class="card"><h2>Reference sculptures &amp; attribution</h2>
+<p class="src">Every image is from Wikimedia Commons and remains under its own licence;
+credit and licence are shown per image with a link to its file page. Reference set built by
+<code>build_vision_refs.py</code> into <code>sculpture-references.json</code>.</p>
+<div id="gallery" class="grid"></div></section>
+
+<section class="card"><h2>Share this tool</h2>
+<p>Help African heritage reach people globally — share on your board of choice:</p>
+<div id="share-buttons"></div></section>
+<section class="card"><h2>How to cite (APA 7)</h2>
+<p>Akinpelu, P. (2026). <em>Nigeria's cultural heritage using topic modelling</em> [Preprint]. Zenodo. https://doi.org/10.5281/zenodo.24963699</p>
+<p>Akinpelu, P. (2026). <em>Nigeria Cultural Heritage Datasets</em> [Data set]. Zenodo. https://doi.org/10.5281/zenodo.24664669</p>
+<p>Wikimedia Commons contributors. (n.d.). Reference images listed above. <em>Wikimedia Commons</em>. https://commons.wikimedia.org — licences as shown per image.</p>
+<p>ORCID: <a href="https://orcid.org/0009-0007-4489-5642">0009-0007-4489-5642</a> · MIT licence (code); reference images remain under their stated licences.</p></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/universal-sentence-encoder@1.3.3/dist/universal-sentence-encoder.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.0.7/dist/blazeface.min.js"></script>
+<script src="sculpture.js"></script>
+<script src="face-detection.js"></script>
+<script src="visualizations.js"></script><script src="share.js"></script></body></html>

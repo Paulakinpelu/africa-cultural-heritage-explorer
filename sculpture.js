@@ -1,6 +1,7 @@
 /* Africa Cultural Heritage Explorer — sculpture origin by computer vision.
  *
- * Deep-learning image embeddings (TensorFlow.js MobileNet v2, penultimate
+ * DEFAULT: instant classical descriptor matching. OPTIONAL: deep-learning
+ * image embeddings (TensorFlow.js MobileNet v2 alpha 0.5, penultimate
  * layer) for the uploaded pictures / video frames, ranked by cosine
  * similarity against reference embeddings PRECOMPUTED offline
  * (build_reference_embeddings.mjs -> sculpture-embeddings.json, int8
@@ -27,14 +28,25 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g,
   c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-/* Upload limits (kept modest so in-browser embedding stays responsive). */
-const MAX_PICTURES = 8;         // image files per session (was 20: too slow)
-const MAX_VIDEOS = 2;           // video files per session
-const MAX_FRAMES_PER_VIDEO = 6;
-const MAX_QUERY_ITEMS = 12;     // pictures + extracted frames combined
-const FRAME_MAX_DIM = 512;      // px, longest side of an extracted frame
-const QUERY_MAX_DIM = 512;      // px, uploads downscaled before inference
-const MODEL_ALPHA = 1.0;        // must match sculpture-embeddings.json
+/* Ultra-light defaults: Identify runs INSTANT classical descriptor
+ * matching (80-d colour/edge histograms vs precomputed reference vectors
+ * in sculpture-classical.json, ~25 KB) — no TensorFlow.js, no model
+ * download, no face detection. MobileNet (alpha 0.5, the smallest) is an
+ * optional second button for those who want deep embeddings. This is
+ * because the deep path still crashed some live browsers. */
+const LOW_MEMORY = typeof navigator !== 'undefined' &&
+  ((navigator.deviceMemory && navigator.deviceMemory <= 2) ||
+   (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) ||
+   (navigator.connection && navigator.connection.saveData));
+const MAX_PICTURES = LOW_MEMORY ? 2 : 4;
+const MAX_VIDEOS = 1;
+const MAX_FRAMES_PER_VIDEO = LOW_MEMORY ? 3 : 4;
+const MAX_QUERY_ITEMS = LOW_MEMORY ? 3 : 6;
+const FRAME_MAX_DIM = LOW_MEMORY ? 192 : 256;
+const QUERY_MAX_DIM = LOW_MEMORY ? 192 : 256;
+const MAX_PICTURE_BYTES = (LOW_MEMORY ? 10 : 20) * 1024 * 1024;
+const MAX_VIDEO_BYTES = (LOW_MEMORY ? 40 : 80) * 1024 * 1024;
+const MODEL_ALPHA = 0.5;        // must match sculpture-embeddings.json
 const MODEL_TIMEOUT_MS = 90000;
 const EMBED_TIMEOUT_MS = 60000;
 const FACE_TIMEOUT_MS = 30000;
@@ -45,9 +57,10 @@ const CDN = {
 };
 
 let REFS = [];
-let net = null;            // MobileNet model
-let mode = null;           // 'mobilenet' | 'fallback'
-let refVectors = null;     // Float32Array per reference, aligned with REFS
+let net = null;            // MobileNet model (optional deep path only)
+let mode = 'classical';    // 'classical' (default) | 'mobilenet'
+let refVectors = null;     // vectors for current mode, aligned with REFS
+const refCache = {};       // mode -> vectors, so switching back is instant
 /* Query items: {kind:'picture'|'frame', label, source, time (s, frames only),
  * element (HTMLImageElement|HTMLCanvasElement to embed), thumb (URL)} */
 let queryItems = [];
@@ -109,6 +122,13 @@ function validateEmbeddings(data, refs, alpha) {
     data.references.every((e, i) => e.culture === refs[i].culture &&
       e.image === refs[i].image && e.vector_b64 && e.scale > 0 &&
       Array.isArray(e.fallback) && e.fallback.length === 80));
+}
+
+function validateClassical(data, refs) {
+  return !!(data && Array.isArray(data.references) &&
+    data.references.length === refs.length &&
+    data.references.every((e, i) => e.culture === refs[i].culture &&
+      e.image === refs[i].image && Array.isArray(e.vector) && e.vector.length === 80));
 }
 
 function loadImage(src, cors) {
@@ -180,72 +200,58 @@ function fallbackVector(img) {
   return hist.map(v => v / n);
 }
 
-async function embed(element) {
-  if (mode === 'mobilenet') {
+async function embed(element, useDeep) {
+  if (useDeep && net) {
     const t = net.infer(element, true);        // embedding, not class logits
     const v = await t.data();
     t.dispose();
     return v;
   }
-  return fallbackVector(element);
+  return fallbackVector(element);              // instant, no model
 }
 
-async function ensureModel() {
-  if (mode) return mode;
-  try {
-    status('Loading deep-learning model (MobileNet v2 via TensorFlow.js, first time only)…', 0.05);
-    await withTimeout((async () => {
-      if (typeof tf === 'undefined') await loadScript(CDN.tf);
-      if (typeof mobilenet === 'undefined') await loadScript(CDN.mobilenet);
-      net = await mobilenet.load({ version: 2, alpha: MODEL_ALPHA });
-    })(), MODEL_TIMEOUT_MS, 'loading the MobileNet model');
-    mode = 'mobilenet';
-    status('Model ready: MobileNet v2 deep image embeddings (computed in your browser).', 0.2);
-  } catch (e) {
-    mode = 'fallback';
-    status('Deep model could not load (' + e.message + '). Using the classical ' +
-           'colour/edge descriptor fallback — results are weaker and labelled as such.', 0.2);
-  }
-  return mode;
+/* Optional deep path only: smallest MobileNet (alpha 0.5). Never loaded
+ * by the default Identify button. */
+async function ensureDeepModel() {
+  if (net) return true;
+  status('Loading optional deep model (MobileNet v2 alpha 0.5 — smallest — via TensorFlow.js)…', 0.05);
+  await withTimeout((async () => {
+    if (typeof tf === 'undefined') await loadScript(CDN.tf);
+    if (typeof mobilenet === 'undefined') await loadScript(CDN.mobilenet);
+    // CPU/WASM-safe: avoid WebGL memory blow-ups on low-end devices.
+    try { if (LOW_MEMORY && tf.setBackend) await tf.setBackend('cpu'); } catch (e) {}
+    net = await mobilenet.load({ version: 2, alpha: MODEL_ALPHA });
+  })(), MODEL_TIMEOUT_MS, 'loading the MobileNet model');
+  return true;
 }
 
-async function ensureRefVectors() {
-  if (refVectors) return refVectors;
-  // Fast path: precomputed embeddings shipped with the page (107 KB,
-  // HTTP-cached). No reference image downloads, no 47 inferences.
-  let pre = null;
-  try {
-    status('Loading precomputed reference embeddings…', 0.02);
+/* Reference vectors for the chosen mode. Classical: tiny precomputed file,
+ * no image downloads. Deep: precomputed alpha-0.5 embeddings. Neither path
+ * ever embeds the 47 reference images live (that crashed browsers). */
+async function ensureRefVectors(useDeep) {
+  const want = useDeep ? 'mobilenet' : 'classical';
+  if (refCache[want]) { mode = want; refVectors = refCache[want]; return refVectors; }
+  if (useDeep) {
+    await ensureDeepModel();
+    status('Loading precomputed deep reference embeddings (alpha 0.5)…', 0.15);
     const res = await withTimeout(fetch('sculpture-embeddings.json'),
       30000, 'loading reference embeddings');
-    if (res.ok) pre = await res.json();
-  } catch (e) { /* fall through to live embedding below */ }
-  await ensureModel();
-  if (validateEmbeddings(pre, REFS, MODEL_ALPHA)) {
-    refVectors = pre.references.map(e => mode === 'mobilenet'
-      ? dequantize(e.vector_b64, e.scale)
-      : Float32Array.from(e.fallback));
-    status(`Reference embeddings ready (${REFS.length} references, precomputed).`, 0.25);
-    return refVectors;
+    const pre = res.ok ? await res.json() : null;
+    if (!validateEmbeddings(pre, REFS, MODEL_ALPHA))
+      throw new Error('deep reference embeddings unavailable/mismatched — use the instant Identify button');
+    refCache.mobilenet = pre.references.map(e => dequantize(e.vector_b64, e.scale));
+  } else {
+    status('Loading instant classical reference descriptors…', 0.1);
+    const res = await withTimeout(fetch('sculpture-classical.json'),
+      30000, 'loading classical reference descriptors');
+    const pre = res.ok ? await res.json() : null;
+    if (!validateClassical(pre, REFS))
+      throw new Error('classical reference descriptors unavailable — check connection and retry');
+    refCache.classical = pre.references.map(e => Float32Array.from(e.vector));
   }
-  // Slow fallback (embeddings file missing/mismatched): embed references
-  // live, with progress + per-image timeout, yielding so the tab stays
-  // responsive. This is the old behaviour that was slow on mobile.
-  status('Precomputed embeddings unavailable — embedding references live (slower)…', 0.25);
-  refVectors = [];
-  for (let i = 0; i < REFS.length; i++) {
-    if (cancelRequested) throw new Error('cancelled');
-    status(`Embedding reference ${i + 1} of ${REFS.length} (${REFS[i].culture})…`,
-           0.25 + 0.5 * i / REFS.length);
-    try {
-      const img = await loadImage(REFS[i].image, true);
-      refVectors.push(await withTimeout(embed(downscale(img)), EMBED_TIMEOUT_MS, 'embedding a reference'));
-    } catch (e) {
-      if (cancelRequested) throw e;
-      refVectors.push(null); // skipped in ranking, shown in gallery
-    }
-    await yieldUI();
-  }
+  mode = want;
+  refVectors = refCache[want];
+  status(`Reference descriptors ready (${REFS.length} references, precomputed).`, 0.25);
   return refVectors;
 }
 
@@ -404,6 +410,10 @@ async function addFiles(fileList) {
     const kind = fileKind(f);
     try {
       if (!kind) throw new Error('not a picture or video file');
+      if (kind === 'picture' && f.size > MAX_PICTURE_BYTES)
+        throw new Error(`picture too large (>${Math.round(MAX_PICTURE_BYTES/1048576)} MB) — resize/compress first`);
+      if (kind === 'video' && f.size > MAX_VIDEO_BYTES)
+        throw new Error(`video too large (>${Math.round(MAX_VIDEO_BYTES/1048576)} MB) — trim/compress first`);
       if (queryItems.length >= MAX_QUERY_ITEMS)
         throw new Error(`limit of ${MAX_QUERY_ITEMS} pictures/frames reached`);
       if (kind === 'picture') {
@@ -441,20 +451,22 @@ async function addFiles(fileList) {
   // mobile slowdowns. Detection only — see face-detection.js.
 }
 
-async function analyse() {
+async function analyse(useDeep) {
   if (!queryItems.length) {
     status('Choose or drop sculpture pictures and/or a video first — or try a sample below.');
     return;
   }
   $('analyse').disabled = true;
+  const deepBtn = $('analyse-deep'); if (deepBtn) deepBtn.disabled = true;
   cancelRequested = false;
   const cancelBtn = $('cancel-analyse');
   if (cancelBtn) cancelBtn.style.display = 'inline-block';
   let faceNote = '';
   try {
-    // Faces detected/blurred before embedding (no-op if already done),
-    // time-boxed so a slow detector can never hang Identify.
-    if (typeof window !== 'undefined' && window.HeritageFaceDetection) {
+    // Face detection is OFF by default (it loads another model and helped
+    // crash live browsers). Only run it if the visitor explicitly opts in.
+    const faceOptIn = $('face-optin') && $('face-optin').checked;
+    if (faceOptIn && typeof window !== 'undefined' && window.HeritageFaceDetection) {
       status('Checking for faces to blur (privacy, detection only)…', 0.01);
       await withTimeout(window.HeritageFaceDetection.processQueryItems(queryItems),
         FACE_TIMEOUT_MS, 'face detection')
@@ -462,15 +474,15 @@ async function analyse() {
           '), so matching used the pictures as supplied; nothing was uploaded.'; });
     }
     if (cancelRequested) throw new Error('cancelled');
-    await ensureRefVectors();
+    await ensureRefVectors(!!useDeep);
     const vectors = [];
     for (let i = 0; i < queryItems.length; i++) {
       if (cancelRequested) throw new Error('cancelled');
       status(`Embedding your ${queryItems[i].kind} ${i + 1} of ${queryItems.length} ` +
              `(${queryItems[i].label})…`, 0.3 + 0.6 * i / queryItems.length);
       await yieldUI();
-      vectors.push(await withTimeout(embed(queryItems[i].element),
-        EMBED_TIMEOUT_MS, 'embedding your picture'));
+      vectors.push(await withTimeout(embed(queryItems[i].element, !!useDeep),
+        EMBED_TIMEOUT_MS, 'matching your picture'));
     }
     status('Ranking the averaged embedding against ' + REFS.length + ' references…', 0.95);
     const combined = averageVectors(vectors);
@@ -484,8 +496,8 @@ async function analyse() {
     });
     const agree = perItem.filter(p => p.culture === cultures[0].culture).length;
     const method = mode === 'mobilenet'
-      ? 'MobileNet v2 deep-learning embeddings, cosine similarity'
-      : 'Classical colour/edge descriptor fallback (deep model unavailable), cosine similarity';
+      ? 'MobileNet v2 (alpha 0.5) deep-learning embeddings, cosine similarity'
+      : 'Instant classical colour/edge descriptors (no model download), cosine similarity — weaker than deep embeddings; try the optional deep button for comparison';
     $('results').innerHTML =
       `<h3>Most visually similar origins (combined)</h3>
        <p class="src">Method: ${esc(method)}. ${queryItems.length} picture(s)/frame(s)
@@ -518,6 +530,7 @@ async function analyse() {
       'Analysis failed: ' + e.message + ' You can retry — reference embeddings are cached.', null);
   } finally {
     $('analyse').disabled = false;
+    const deepBtn2 = $('analyse-deep'); if (deepBtn2) deepBtn2.disabled = false;
     if (cancelBtn) cancelBtn.style.display = 'none';
   }
 }
@@ -585,8 +598,14 @@ async function init() {
   REFS = data.references;
   $('ref-count').textContent =
     `${REFS.length} reference sculptures · ${data.cultures.length} cultures · Wikimedia Commons, licence & credit per image`;
-  $('gallery').innerHTML = REFS.map(r => refCard({ ref: r, score: 0 })
-    .replace(/<p class="sim">.*?<\/p>/, '')).join('');
+  // Gallery deferred: rendering 47 images on load is a memory burden on
+  // phones. Render only when asked.
+  const showBtn = $('show-gallery');
+  if (showBtn) showBtn.onclick = () => {
+    $('gallery').innerHTML = REFS.map(r => refCard({ ref: r, score: 0 })
+      .replace(/<p class="sim">.*?<\/p>/, '')).join('');
+    showBtn.style.display = 'none';
+  };
   // Sample queries: one reference each from three regions (self-match expected
   // near the top — a sanity check, labelled as such in the UI).
   const samples = ['Benin (Edo)', 'Kongo', 'Ethiopian']
@@ -610,12 +629,14 @@ async function init() {
     e.preventDefault(); drop.classList.remove('over');
     addFiles(e.dataTransfer.files);
   });
-  $('analyse').onclick = analyse;
+  $('analyse').onclick = () => analyse(false);
+  const deepBtn = $('analyse-deep');
+  if (deepBtn) deepBtn.onclick = () => analyse(true);
   const cancelBtn = $('cancel-analyse');
   if (cancelBtn) cancelBtn.onclick = () => { cancelRequested = true; status('Cancelling…'); };
   $('clear').onclick = () => { clearQueryItems(); status('Cleared. Add pictures and/or a video.'); };
   $('text-match').onclick = textMatch;
-  status('Ready. Reference embeddings are precomputed; only your pictures/frames are embedded, locally — nothing is uploaded.', null);
+  status('Ready — instant matching, no model download. Add pictures/video, then Identify. Deep learning is an optional button below.', null);
 }
 
 if (typeof document !== 'undefined')
@@ -624,5 +645,5 @@ if (typeof document !== 'undefined')
 /* Pure helpers exported for Node-based tests; unused in the browser. */
 if (typeof module !== 'undefined' && module.exports)
   module.exports = { cosine, averageVectors, frameTimes, fileKind, dequantize,
-                     validateEmbeddings, MODEL_ALPHA,
+                     validateEmbeddings, validateClassical, MODEL_ALPHA, LOW_MEMORY,
                      MAX_PICTURES, MAX_VIDEOS, MAX_FRAMES_PER_VIDEO, MAX_QUERY_ITEMS };

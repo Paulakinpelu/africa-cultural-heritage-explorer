@@ -13,7 +13,7 @@ function hbars(data,unit=''){const m=Math.max(...data.map(x=>x.value),1);
  return data.map((x,i)=>`<div class="row"><span>${esc(x.label)}</span><div class="bar" style="width:${x.value/m*100}%;background:${x.color||COLORS[i%8]}"></div><span>${(+x.value).toFixed(x.dec??0)}${unit}</span></div>`).join('')}
 async function main(){
  const host=el('visualisations'); if(!host && !el('sculpture-viz'))return;
- let D=null; try{D=await(await fetch('data.json')).json()}catch(e){}
+ let D=null; if(host){try{D=await(await fetch('data.json')).json()}catch(e){}} // sculpture page must not fetch the 1.48 MB corpus
  if(host&&D){
   const regions=Object.entries(D.corpus.regions).map(([label,value])=>({label,value}));
   const stop=new Set('the and for with from that this are was were has have had their they them then than into over under also such other more most many much been being which while where when what who whom its it is of in on to a an as at by or be not'.split(' '));
@@ -100,7 +100,7 @@ async function main(){
   const draw=()=>{const rows=[...document.querySelectorAll('#results .row, #text-results .row')];
    if(!rows.length)return;const data=rows.map(r=>({label:r.children[0].textContent.trim(),value:parseFloat(r.children[2].textContent)||0,dec:3})).filter(x=>x.label);
    if(data.length)el('match-chart').innerHTML='<h3>Match scores (cosine similarity)</h3>'+hbars(data)};
-  new MutationObserver(draw).observe(document.body,{childList:true,subtree:true});
+  const _r=el('results'); if(_r)new MutationObserver(draw).observe(_r,{childList:true});
  }catch(e){shost.textContent='Reference chart unavailable: '+e.message}}
 }
 document.addEventListener('DOMContentLoaded',main);

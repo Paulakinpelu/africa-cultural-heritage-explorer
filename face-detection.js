@@ -11,7 +11,7 @@
  *    from a face. Culture cannot be read from facial features; such
  *    inference is scientifically invalid and discriminatory.
  * Culture matching in this app uses the sculpture / clothing / objects /
- * context in the image — ideally with faces blurred out first (default on).
+ * context in the image — with faces blurred if you opt in (off by default for lightness).
  *
  * Detector: BlazeFace (TensorFlow.js, loaded lazily from CDN) — a face
  * detector that returns bounding boxes + landmarks only. If the CDN/model
@@ -211,7 +211,7 @@
    * on (default), each item's element is replaced by its face-blurred
    * version, so matching sees sculpture/clothing/context — not faces. */
   async function processQueryItems(items) {
-    const blurOn = !$('face-blur') || $('face-blur').checked;
+    const blurOn = !!($('face-blur') && $('face-blur').checked); // off by default
     const pending = items.filter(q => !q.faceChecked);
     if (!pending.length) return { faces: 0, items: 0 };
     await ensureDetector();
@@ -269,7 +269,7 @@
   }
 
   async function handleMediaFile(file) {
-    const blurOn = !$('face-blur') || $('face-blur').checked;
+    const blurOn = !!($('face-blur') && $('face-blur').checked); // off by default
     $('face-results').innerHTML = '';
     try {
       faceStatus('Loading face detector (local, in your browser)…');
@@ -321,12 +321,12 @@
       (no face recognition), and it does <strong>not</strong> infer ethnicity, tribe or culture
       from a face — culture cannot be read from facial features. Likely culture is matched from
       the <em>sculpture, clothing, objects and context</em> in the image, ideally with faces blurred.</p>
-      <p><label><input type="checkbox" id="face-blur" checked style="width:auto">
+      <p><label><input type="checkbox" id="face-blur" style="width:auto">
       Blur detected faces before culture matching (recommended)</label></p>
       <p><input id="face-file" type="file" accept="image/*,video/*"
         aria-label="Upload picture or video for face detection"></p>
       <p id="face-status" role="status">Choose a picture or video — or use the upload above;
-      face detection runs automatically on either.</p>
+      face detection is off by default and runs only if you opt in above.</p>
       <div id="face-results"></div>`;
     const anchor = $('drop');
     const card = anchor ? anchor.closest('section') : null;

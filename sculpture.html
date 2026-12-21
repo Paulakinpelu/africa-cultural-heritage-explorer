@@ -167,7 +167,7 @@ input,textarea{width:100%;padding:.7rem;border:1px solid #ccc;border-radius:8px;
 .apa p{padding-left:2em;text-indent:-2em;margin:.45em 0;overflow-wrap:anywhere}.apa .note{padding-left:0;text-indent:0}
 </style></head><body>
 <header><h1>Sculpture Origin — Computer Vision</h1>
-<p>Deep-learning image embeddings rank your sculpture pictures — or frames from your video — against sourced reference sculptures from across Africa.</p>
+<p>Instant matching ranks your sculpture pictures — or frames from your video — against sourced reference sculptures from across Africa. Deep learning is available as an optional button.</p>
 <p><a style="color:#fde68a" href="index.html">← Africa Cultural Heritage Explorer</a> · By Paul Akinpelu ·
 <a style="color:#fde68a" href="https://doi.org/10.5281/zenodo.24963699">Manuscript DOI</a> ·
 <a style="color:#fde68a" href="https://doi.org/10.5281/zenodo.24664669">Dataset DOI</a></p></header>
@@ -180,16 +180,19 @@ compare with museum records and consult a specialist. Your pictures and videos a
 <section class="card"><h2>1 · Add sculpture pictures and/or a video</h2>
 <div id="drop"><p>Drag &amp; drop pictures and/or videos here, or</p>
 <input id="file" type="file" accept="image/*,video/*" multiple aria-label="Upload sculpture pictures or videos">
-<p class="src">Multiple pictures welcome (up to 8). Videos (up to 2, MP4/WebM work best):
-up to 6 frames per video are extracted in your browser and averaged with any pictures
-(12 items total — limits kept modest so phones stay responsive).
+<p class="src">Multiple pictures welcome (up to 4). One video (MP4/WebM work best):
+up to 4 frames are extracted in your browser and averaged with any pictures
+(6 items total, downscaled — ultra-light limits so phones do not crash).
 Nothing is uploaded — all processing is local.</p></div>
 <p id="samples"></p>
 <div id="preview-wrap" style="display:none"><h3>Your pictures &amp; video frames</h3>
 <p id="preview-count" class="src"></p><div id="thumbs"></div></div>
-<p><button id="analyse">Identify likely origin</button>
+<p><button id="analyse">Identify likely origin (instant)</button>
+<button id="analyse-deep" class="filter">Deep-learning identify (optional, downloads model)</button>
 <button id="cancel-analyse" class="filter" style="display:none">Cancel</button>
 <button id="clear" class="filter">Clear pictures / video</button></p>
+<p class="src"><label><input type="checkbox" id="face-optin" style="width:auto">
+Optional: detect &amp; blur faces before matching (off by default — loads an extra model; detection only, no person identified)</label></p>
 <progress id="progress" max="1" value="0" style="display:none;width:100%"></progress>
 <p id="status" role="status">Loading references…</p>
 <div id="results"></div></section>
@@ -200,19 +203,22 @@ Nothing is uploaded — all processing is local.</p></div>
 <div id="text-results"></div></section>
 
 <section class="card"><h2>Methods</h2>
-<p><strong>Computer vision / deep learning:</strong> TensorFlow.js (Smilkov et al., 2019) MobileNetV2 (Sandler et al., 2018), pretrained on ImageNet (Deng et al., 2009),
+<p><strong>Instant matching (default):</strong> a classical colour + edge-orientation descriptor
+(80 dimensions) is computed for each of your pictures/frames and ranked by cosine similarity against
+<strong>precomputed</strong> reference descriptors (<code>sculpture-classical.json</code>, ~25 KB).
+No model is downloaded, so this is fast and light on phones — but weaker than deep embeddings.</p>
+<p><strong>Computer vision / deep learning (optional button):</strong> TensorFlow.js (Smilkov et al., 2019) MobileNetV2 (Sandler et al., 2018) at <strong>alpha 0.5</strong> (the smallest variant), pretrained on ImageNet (Deng et al., 2009),
 extracts a deep image embedding for each of your pictures and each extracted video frame.
 Reference embeddings are <strong>precomputed offline</strong> (<code>build_reference_embeddings.mjs</code> →
 <code>sculpture-embeddings.json</code>) and shipped with the page, so your browser never downloads or
-embeds all 47 reference images — only your own pictures/frames are embedded, after downscaling.
-Models load lazily on first use, with progress, timeouts and a cancel button. The picture/frame embeddings are averaged into one combined query vector; cultures are
+embeds all 47 reference images — only your own pictures/frames are embedded, after downscaling to at most 256 px.
+The model loads only if you press the deep button, with progress, timeouts and a cancel button. The picture/frame vectors are averaged into one combined query vector; cultures are
 ranked by cosine similarity (best reference per culture, with the mean also shown), and each picture/frame
 also gets its own closest-culture score in the chart above the references. Video frames are extracted
-locally with the browser's video/canvas APIs — the video file itself is never uploaded. If the model CDN
-cannot load, a clearly labelled classical fallback (colour + edge-orientation histograms) is used instead.</p>
+locally with the browser's video/canvas APIs — the video file itself is never uploaded.</p>
 <p><strong>Facial detection (privacy, detection only):</strong> BlazeFace (Bazarevsky et al., 2019), run with TensorFlow.js (Smilkov et al., 2019),
 locates faces in your pictures and extracted video frames, draws boxes, shows cropped/enhanced
-face regions, and — by default — blurs faces before culture matching, all locally. It does
+face regions, and blurs faces before culture matching, all locally. It is <strong>off by default</strong> (opt-in checkbox above) to keep Identify ultra-light. It does
 <strong>not</strong> identify any person (no face recognition) and does <strong>not</strong> infer
 ethnicity, tribe or culture from a face; culture is matched from sculpture, clothing, objects
 and context.</p>
@@ -225,6 +231,7 @@ topic modelling on the <a href="index.html">main explorer page</a>.</p>
 <section class="card"><h2>Reference sculptures &amp; attribution</h2>
 <p class="src">Every image is from Wikimedia Commons (Wikimedia Commons contributors, n.d.) and remains under its own licence; an APA 7 image reference, credit and licence are shown per image with a link to its file page. Reference set built by
 <code>build_vision_refs.py</code> into <code>sculpture-references.json</code>.</p>
+<p><button id="show-gallery" class="filter">Show reference gallery (47 images)</button></p>
 <div id="gallery" class="grid"></div></section>
 
 <section class="card"><h2>Share this tool</h2>

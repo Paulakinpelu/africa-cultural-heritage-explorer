@@ -9,7 +9,7 @@
   var text = 'Explore 43 African cultures with machine learning — topic ' +
     'modelling, similarity networks and computer-vision sculpture matching:';
   var hashtags = '#AfricanHeritage #DigitalHumanities #MachineLearning ' +
-    '#ComputerVision #CulturalHeritage #OpenScience #AfricanStudies #HeritageTech';
+    '#ComputerVision #CulturalHeritage #OpenScience #AfricanStudies #HeritageTech'  +  '    #AfricaInDiaspora  #AfricaCultura  #AfricaUnion  #UNO  #AfricanUnion  #UnitedNations  #UNESCO  #AfricaDiaspora  #AfricanDiaspora  #PanAfrican' ;
   var enc = encodeURIComponent;
   var links = [
     ['LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + enc(url)],

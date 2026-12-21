@@ -1,0 +1,95 @@
+{
+  "name": "Africa Cultural Heritage Explorer",
+  "short_name": "Africa Heritage",
+  "description": "Explore 43 African cultures with machine learning, topic modelling, visualisations and computer-vision sculpture matching.",
+  "lang": "en-GB",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#faf7f0",
+  "theme_color": "#14532d",
+  "categories": [
+    "education",
+    "culture",
+    "research"
+  ],
+  "keywords": [
+    "African cultural heritage",
+    "Africa culture",
+    "43 African cultures",
+    "African diaspora",
+    "Africa in diaspora",
+    "Pan-African",
+    "African Union",
+    "United Nations",
+    "UNESCO",
+    "digital heritage",
+    "cultural preservation",
+    "tribe",
+    "ethnic groups",
+    "dialects",
+    "African languages",
+    "folklore",
+    "festivals",
+    "African art",
+    "African sculpture",
+    "sculpture identification",
+    "museum collections",
+    "digital humanities",
+    "topic modelling",
+    "NMF",
+    "TF-IDF",
+    "NLP",
+    "machine learning",
+    "deep learning",
+    "computer vision",
+    "TensorFlow.js",
+    "data visualisation",
+    "open science",
+    "Yoruba",
+    "Igbo",
+    "Hausa-Fulani",
+    "Bini",
+    "Akan",
+    "Maasai",
+    "Swahili",
+    "Amazigh",
+    "Tuareg",
+    "Nubian",
+    "Kongo",
+    "Luba",
+    "Shona",
+    "Zulu",
+    "Xhosa"
+  ],
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "og-image.png",
+      "sizes": "1200x630",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Africa Cultural Heritage Explorer — 43 African cultures"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Sculpture Origin Identifier",
+      "url": "sculpture.html",
+      "description": "Identify likely African sculpture origin from pictures or video"
+    }
+  ]
+}

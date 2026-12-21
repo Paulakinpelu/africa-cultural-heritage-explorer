@@ -1,17 +1,208 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Africa Cultural Heritage Explorer — Paul Akinpelu</title>
-<meta name="description" content="Explore 43 cultures across North, West, East, Central and Southern Africa with TF-IDF and NMF topic modelling, search, similarity networks, visualisations, a text classifier and computer-vision sculpture matching.">
-<meta name="keywords" content="African heritage, cultural heritage, Africa, digital humanities, topic modelling, NLP, machine learning, deep learning, computer vision, African art, sculpture, museum collections, open science, data visualisation">
-<meta name="author" content="Paul Akinpelu"><meta name="robots" content="index,follow">
+<title>Africa Cultural Heritage Explorer | 43 Cultures, ML &amp; Computer Vision</title>
+<meta name="description" content="Explore 43 African cultures — tribe, dialect, folklore, festivals, art — with ML topic modelling, visualisations and CV sculpture matching. Free.">
+<meta name="keywords" content="African cultural heritage, Africa culture, 43 African cultures, African diaspora, Africa in diaspora, Pan-African, African Union, United Nations, UNESCO, digital heritage, cultural preservation, tribe, ethnic groups, dialects, African languages, folklore, festivals, African art, African sculpture, sculpture identification, museum collections, digital humanities, topic modelling, NMF, TF-IDF, NLP, machine learning, deep learning, computer vision, TensorFlow.js, data visualisation, open science, Yoruba, Igbo, Hausa-Fulani, Bini, Akan, Maasai, Swahili, Amazigh, Tuareg, Nubian, Kongo, Luba, Shona, Zulu, Xhosa">
+<meta name="author" content="Paul Akinpelu">
+<meta name="creator" content="Paul Akinpelu">
+<meta name="publisher" content="Paul Akinpelu">
+<meta name="application-name" content="Africa Cultural Heritage Explorer">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="googlebot" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="bingbot" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="rating" content="general">
+<meta name="distribution" content="global">
+<meta name="revisit-after" content="7 days">
 <meta name="theme-color" content="#14532d">
+<meta name="color-scheme" content="light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Africa Heritage">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="msapplication-TileColor" content="#14532d">
 <link rel="canonical" href="https://paulakinpelu.github.io/africa-cultural-heritage-explorer/">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Africa Cultural Heritage Explorer">
-<meta property="og:title" content="Africa Cultural Heritage Explorer — Paul Akinpelu">
-<meta property="og:description" content="43 African cultures explored with machine learning: topic modelling, similarity, visualisations and computer-vision sculpture matching. Free and open.">
+<link rel="alternate" hreflang="en" href="https://paulakinpelu.github.io/africa-cultural-heritage-explorer/">
+<link rel="alternate" hreflang="x-default" href="https://paulakinpelu.github.io/africa-cultural-heritage-explorer/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="sitemap" type="application/xml" title="Sitemap" href="sitemap.xml">
+<link rel="author" href="https://orcid.org/0009-0007-4489-5642">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Africa Cultural Heritage Explorer">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Africa Cultural Heritage Explorer | 43 Cultures, ML &amp; Computer Vision">
+<meta property="og:description" content="43 cultures across North, West, East, Central and Southern Africa, explored with machine learning: topic modelling, similarity networks, visualisations and computer-vision sculpture matching. Free and open. #AfricanHeritage #AfricaInDiaspora #AfricaCultura #AfricaUnion #UNO #AfricanUnion #UnitedNations #UNESCO #PanAfrican #DigitalHumanities #MachineLearning #ComputerVision #CulturalHeritage #OpenScience #HeritageTech #AfricanArt">
 <meta property="og:url" content="https://paulakinpelu.github.io/africa-cultural-heritage-explorer/">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Africa Cultural Heritage Explorer — Paul Akinpelu">
-<meta name="twitter:description" content="43 African cultures, ML topic modelling, similarity networks and CV sculpture matching. #AfricanHeritage #DigitalHumanities #MachineLearning">
+<meta property="og:image" content="https://paulakinpelu.github.io/africa-cultural-heritage-explorer/og-image.png">
+<meta property="og:image:secure_url" content="https://paulakinpelu.github.io/africa-cultural-heritage-explorer/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Africa Cultural Heritage Explorer — 43 African cultures, machine learning and computer vision">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Africa Cultural Heritage Explorer | 43 Cultures, ML &amp; Computer Vision">
+<meta name="twitter:description" content="Explore 43 African cultures with ML topic modelling and CV sculpture matching. #AfricanHeritage #AfricaInDiaspora #AfricaCultura #AfricaUnion #UNO #AfricanUnion #UnitedNations #UNESCO #PanAfrican #DigitalHumanities #MachineLearning #ComputerVision #CulturalHeritage #OpenScience #HeritageTech #AfricanArt">
+<meta name="twitter:image" content="https://paulakinpelu.github.io/africa-cultural-heritage-explorer/og-image.png">
+<meta name="twitter:image:alt" content="Africa Cultural Heritage Explorer — 43 African cultures, machine learning and computer vision">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://paulakinpelu.github.io/africa-cultural-heritage-explorer/#website",
+   "url": "https://paulakinpelu.github.io/africa-cultural-heritage-explorer/",
+   "name": "Africa Cultural Heritage Explorer",
+   "alternateName": [
+    "African Cultural Heritage Explorer",
+    "Africa Cultura Heritage Explorer"
+   ],
+   "description": "Explore 43 African cultures with machine learning, topic modelling, visualisations and computer-vision sculpture matching.",
+   "inLanguage": "en-GB",
+   "author": {
+    "@type": "Person",
+    "name": "Paul Akinpelu",
+    "url": "https://github.com/Paulakinpelu",
+    "identifier": "https://orcid.org/0009-0007-4489-5642",
+    "sameAs": [
+     "https://orcid.org/0009-0007-4489-5642",
+     "https://github.com/Paulakinpelu",
+     "https://scholar.google.com/citations?user=SHcDA0QAAAAJ&hl=en",
+     "https://paulakinpelu.github.io/"
+    ]
+   },
+   "publisher": {
+    "@type": "Person",
+    "name": "Paul Akinpelu",
+    "url": "https://github.com/Paulakinpelu",
+    "identifier": "https://orcid.org/0009-0007-4489-5642",
+    "sameAs": [
+     "https://orcid.org/0009-0007-4489-5642",
+     "https://github.com/Paulakinpelu",
+     "https://scholar.google.com/citations?user=SHcDA0QAAAAJ&hl=en",
+     "https://paulakinpelu.github.io/"
+    ]
+   },
+   "isAccessibleForFree": true,
+   "keywords": "African cultural heritage, Africa culture, 43 African cultures, African diaspora, Africa in diaspora, Pan-African, African Union, United Nations, UNESCO, digital heritage, cultural preservation, tribe, ethnic groups, dialects, African languages, folklore, festivals, African art, African sculpture, sculpture identification, museum collections, digital humanities, topic modelling, NMF, TF-IDF, NLP, machine learning, deep learning, computer vision, TensorFlow.js, data visualisation, open science, Yoruba, Igbo, Hausa-Fulani, Bini, Akan, Maasai, Swahili, Amazigh, Tuareg, Nubian, Kongo, Luba, Shona, Zulu, Xhosa"
+  },
+  {
+   "@type": "WebApplication",
+   "@id": "https://paulakinpelu.github.io/africa-cultural-heritage-explorer/#app",
+   "url": "https://paulakinpelu.github.io/africa-cultural-heritage-explorer/",
+   "name": "Africa Cultural Heritage Explorer",
+   "applicationCategory": "EducationalApplication",
+   "applicationSubCategory": "Digital humanities",
+   "operatingSystem": "Any (web browser)",
+   "browserRequirements": "Requires JavaScript",
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "GBP"
+   },
+   "author": {
+    "@type": "Person",
+    "name": "Paul Akinpelu",
+    "url": "https://github.com/Paulakinpelu",
+    "identifier": "https://orcid.org/0009-0007-4489-5642",
+    "sameAs": [
+     "https://orcid.org/0009-0007-4489-5642",
+     "https://github.com/Paulakinpelu",
+     "https://scholar.google.com/citations?user=SHcDA0QAAAAJ&hl=en",
+     "https://paulakinpelu.github.io/"
+    ]
+   },
+   "creator": {
+    "@type": "Person",
+    "name": "Paul Akinpelu",
+    "url": "https://github.com/Paulakinpelu",
+    "identifier": "https://orcid.org/0009-0007-4489-5642",
+    "sameAs": [
+     "https://orcid.org/0009-0007-4489-5642",
+     "https://github.com/Paulakinpelu",
+     "https://scholar.google.com/citations?user=SHcDA0QAAAAJ&hl=en",
+     "https://paulakinpelu.github.io/"
+    ]
+   },
+   "inLanguage": "en-GB",
+   "image": "https://paulakinpelu.github.io/africa-cultural-heritage-explorer/og-image.png",
+   "description": "Free open web app exploring 43 cultures across North, West, East, Central and Southern Africa: tribe, dialect, folklore, festivals, food, clothing, music, religion, art and sites, with TF-IDF/NMF topic modelling, similarity networks, visualisations, a text classifier and computer-vision sculpture matching.",
+   "keywords": "African cultural heritage, Africa culture, 43 African cultures, African diaspora, Africa in diaspora, Pan-African, African Union, United Nations, UNESCO, digital heritage, cultural preservation, tribe, ethnic groups, dialects, African languages, folklore, festivals, African art, African sculpture, sculpture identification, museum collections, digital humanities, topic modelling, NMF, TF-IDF, NLP, machine learning, deep learning, computer vision, TensorFlow.js, data visualisation, open science, Yoruba, Igbo, Hausa-Fulani, Bini, Akan, Maasai, Swahili, Amazigh, Tuareg, Nubian, Kongo, Luba, Shona, Zulu, Xhosa",
+   "license": "https://opensource.org/licenses/MIT",
+   "codeRepository": "https://github.com/Paulakinpelu/africa-cultural-heritage-explorer",
+   "citation": [
+    "https://doi.org/10.5281/zenodo.24963699",
+    "https://doi.org/10.5281/zenodo.24664669"
+   ],
+   "about": [
+    {
+     "@type": "Thing",
+     "name": "African cultural heritage"
+    },
+    {
+     "@type": "Thing",
+     "name": "African diaspora"
+    },
+    {
+     "@type": "Thing",
+     "name": "Digital humanities"
+    },
+    {
+     "@type": "Thing",
+     "name": "Topic modelling"
+    },
+    {
+     "@type": "Thing",
+     "name": "Computer vision"
+    },
+    {
+     "@type": "Thing",
+     "name": "African sculpture"
+    },
+    {
+     "@type": "Thing",
+     "name": "Museum collections"
+    }
+   ],
+   "audience": {
+    "@type": "Audience",
+    "audienceType": "Researchers, educators, museum professionals, students and the African diaspora"
+   },
+   "featureList": [
+    "43 African cultures by region",
+    "Tribe, dialect, folklore, festivals, food, clothing, music, religion, art and sites",
+    "TF-IDF keywords and NMF topic modelling",
+    "Similarity network and heatmap",
+    "Nearest-culture text classifier",
+    "Computer-vision sculpture matching from pictures and video",
+    "Face detection and blurring for privacy",
+    "APA 7 references"
+   ]
+  },
+  {
+   "@type": "Dataset",
+   "@id": "https://doi.org/10.5281/zenodo.24664669",
+   "name": "Nigeria Cultural Heritage Datasets",
+   "url": "https://doi.org/10.5281/zenodo.24664669",
+   "creator": {
+    "@type": "Person",
+    "name": "Paul Akinpelu",
+    "url": "https://github.com/Paulakinpelu",
+    "identifier": "https://orcid.org/0009-0007-4489-5642",
+    "sameAs": [
+     "https://orcid.org/0009-0007-4489-5642",
+     "https://github.com/Paulakinpelu",
+     "https://scholar.google.com/citations?user=SHcDA0QAAAAJ&hl=en",
+     "https://paulakinpelu.github.io/"
+    ]
+   },
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "keywords": "Nigeria, cultural heritage, Bini, Hausa-Fulani, Igbo, Ijaw, Yoruba, topic modelling"
+  }
+ ]
+}
+</script>
 <style>
 body{font-family:system-ui,Arial,sans-serif;margin:0;background:#faf7f0;color:#1c1917}header{background:#14532d;color:#fff;padding:2rem}main{max-width:1100px;margin:auto;padding:1rem}
 .card{background:#fff;border:1px solid #e7e5e4;border-radius:12px;padding:1rem;margin:1rem 0}button{background:#b45309;color:#fff;border:0;padding:.6rem 1rem;border-radius:8px;cursor:pointer;margin:.2rem}
@@ -55,7 +246,7 @@ input,textarea{width:100%;padding:.7rem;border:1px solid #ccc;border-radius:8px;
 <p class="note">Individual Wikipedia and Wikidata entries are cited in APA 7 format in “Sources &amp; licences” above and on each culture card, with retrieval dates because those pages change over time. Wikipedia text is used under CC BY-SA 4.0; Wikidata structured data are CC0.</p>
 </div>
 <p>ORCID: <a href="https://orcid.org/0009-0007-4489-5642">0009-0007-4489-5642</a> · Scholar: <a href="https://scholar.google.com/citations?user=SHcDA0QAAAAJ&amp;hl=en">profile</a> · MIT licence (code); corpus texts remain under their stated licences.</p></section>
-</main>
+<noscript><section class="card"><h2>Africa Cultural Heritage Explorer</h2><p>Explore 43 African cultures across North, West, East, Central and Southern Africa — tribe, dialect, folklore, festivals, food, clothing, music, religion, art and notable sites — with machine-learning topic modelling, similarity visualisations and computer-vision sculpture matching. Enable JavaScript for the interactive app. #AfricanHeritage #AfricaInDiaspora #AfricaCultura #AfricaUnion #UNO #AfricanUnion #UnitedNations #UNESCO #PanAfrican #DigitalHumanities #MachineLearning #ComputerVision #CulturalHeritage #OpenScience #HeritageTech #AfricanArt</p></section></noscript></main>
 <script>
 let D, region='All', field='';
 const FIELDS={tribe_ethnic_group:'Tribe / ethnic group & subgroups',language_dialects:'Language & dialects',folk_traditions:'Folk traditions & folklore',festivals:'Festivals',clothing:'Clothing',food:'Food',music_dance:'Music & dance',religion_beliefs:'Religion & beliefs',art_sculpture:'Art & sculpture',notable_sites:'Notable sites & kingdoms'};

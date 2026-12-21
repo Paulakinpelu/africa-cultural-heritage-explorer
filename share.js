@@ -8,8 +8,12 @@
   var title = document.title;
   var text = 'Explore 43 African cultures with machine learning — topic ' +
     'modelling, similarity networks and computer-vision sculpture matching:';
-  var hashtags = '#AfricanHeritage #DigitalHumanities #MachineLearning ' +
-    '#ComputerVision #CulturalHeritage #OpenScience #AfricanStudies #HeritageTech'  +  '    #AfricaInDiaspora  #AfricaCultura  #AfricaUnion  #UNO  #AfricanUnion  #UnitedNations  #UNESCO  #AfricaDiaspora  #AfricanDiaspora  #PanAfrican' ;
+  var hashtags = '#AfricanHeritage #AfricaInDiaspora #AfricaCultura ' +
+    '#AfricaUnion #UNO #DigitalHumanities #MachineLearning #ComputerVision';
+  var allHashtags = hashtags + ' #AfricanUnion #UnitedNations #UNESCO ' +
+    '#PanAfrican #AfricanDiaspora #CulturalHeritage #OpenScience ' +
+    '#AfricanStudies #HeritageTech #AfricanArt #AfricanSculpture ' +
+    '#TopicModelling #DeepLearning #MuseumTech #GLAM #AfricanCulture';
   var enc = encodeURIComponent;
   var links = [
     ['LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + enc(url)],
@@ -17,9 +21,9 @@
       '&url=' + enc(url)],
     ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + enc(url)],
     ['Threads', 'https://www.threads.net/intent/post?text=' +
-      enc(text + ' ' + url + ' #AfricanHeritage #DigitalHumanities #MachineLearning')],
-    ['WhatsApp', 'https://wa.me/?text=' + enc(text + ' ' + url)],
-    ['Telegram', 'https://t.me/share/url?url=' + enc(url) + '&text=' + enc(text)],
+      enc(text + ' ' + url + ' ' + hashtags)],
+    ['WhatsApp', 'https://wa.me/?text=' + enc(text + ' ' + url + ' ' + hashtags)],
+    ['Telegram', 'https://t.me/share/url?url=' + enc(url) + '&text=' + enc(text + ' ' + hashtags)],
     ['Email', 'mailto:?subject=' + enc(title) + '&body=' + enc(text + '\n' + url)]
   ];
   mount.innerHTML = links.map(function (l) {
@@ -29,7 +33,7 @@
     ' <button type="button" class="share-btn" id="copy-link">Copy link</button>' +
     ' <button type="button" class="share-btn" id="copy-tags">Copy hashtags</button>' +
     '<p class="src" id="share-status" role="status"></p>' +
-    '<p class="src">' + hashtags + '</p>';
+    '<p class="src">' + allHashtags + '</p>';
   function copy(value, label) {
     var status = document.getElementById('share-status');
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -41,5 +45,5 @@
     }
   }
   document.getElementById('copy-link').onclick = function () { copy(url, 'Link'); };
-  document.getElementById('copy-tags').onclick = function () { copy(hashtags, 'Hashtags'); };
+  document.getElementById('copy-tags').onclick = function () { copy(allHashtags, 'Hashtags'); };
 })();
